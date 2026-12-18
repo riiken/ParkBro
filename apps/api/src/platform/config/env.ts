@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 /**
@@ -44,7 +45,45 @@ const envSchema = z
       )
       .optional(),
     DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
-    TRUST_PROXY: z.stringbool().default(false),
+    // Which proxies in front of the API may add to X-Forwarded-For, by address: 'false' (none, local development) or
+    // a comma list of presets (loopback, linklocal, uniquelocal = private ranges) and IPs/CIDRs. The client IP is
+    // the right-most X-Forwarded-For entry not from a trusted proxy, so values a client adds on the left are never
+    // used. 'true' (trust every hop) would let anyone pick their IP and dodge per-IP rate limits, so it is refused;
+    // so are bare hop counts, which Fastify ignores (it fails closed). Render: uniquelocal (render.yaml).
+    TRUST_PROXY: z
+      .string()
+      .default('false')
+      .transform((value, ctx): false | string[] => {
+        const v = value.trim().toLowerCase();
+        if (v === 'false' || v === '') return false;
+        const items = v.split(',').map((item) => item.trim());
+        const valid = (item: string) => {
+          if (['loopback', 'linklocal', 'uniquelocal'].includes(item)) return true;
+          const [address = '', prefix, ...rest] = item.split('/');
+          const family = isIP(address);
+          if (family === 0 || rest.length > 0) return false;
+          if (prefix === undefined) return true;
+          return /^\d{1,3}$/.test(prefix) && Number(prefix) <= (family === 4 ? 32 : 128);
+        };
+        if (items.every(valid)) return items;
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            v === 'true'
+              ? "'true' trusts every proxy and lets clients spoof their IP; list the proxy addresses (e.g. uniquelocal)"
+              : 'must be false or a comma list of loopback, linklocal, uniquelocal, IPs or CIDRs',
+        });
+        return z.NEVER;
+      }),
+    // Commit of the running build, reported by the health endpoints. Render sets RENDER_GIT_COMMIT itself.
+    GIT_COMMIT: z
+      .string()
+      .regex(/^[0-9a-f]{7,40}$/i)
+      .optional(),
+    RENDER_GIT_COMMIT: z
+      .string()
+      .regex(/^[0-9a-f]{7,40}$/i)
+      .optional(),
     API_DOCS_ENABLED: z.stringbool().optional(),
     FIELD_ENCRYPTION_KEYS: keyringSpec,
     BLIND_INDEX_KEY: base64Key32,
@@ -197,6 +236,8 @@ const envSchema = z
   .transform((env) => ({
     ...env,
     API_DOCS_ENABLED: env.API_DOCS_ENABLED ?? env.NODE_ENV !== 'production',
+    /** Short commit of this build, or 'unknown' (local development). */
+    APP_COMMIT: (env.GIT_COMMIT ?? env.RENDER_GIT_COMMIT ?? 'unknown').slice(0, 12),
   }));
 
 export type Env = z.output<typeof envSchema>;
@@ -234,6 +275,7 @@ export function describeEnv(env: Env): Record<string, unknown> {
     DATABASE: `${db.protocol}//${db.hostname}:${db.port || '5432'}${db.pathname}`,
     DATABASE_POOL_MAX: env.DATABASE_POOL_MAX,
     TRUST_PROXY: env.TRUST_PROXY,
+    APP_COMMIT: env.APP_COMMIT,
     API_DOCS_ENABLED: env.API_DOCS_ENABLED,
     JOBS_ENABLED: env.JOBS_ENABLED,
     PAYMENT_PROVIDER: env.PAYMENT_PROVIDER, // keys and secrets are never logged

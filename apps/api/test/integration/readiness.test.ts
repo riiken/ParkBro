@@ -26,11 +26,13 @@ async function ready(pool: pg.Pool) {
   return { status: res.statusCode, body: res.json() as unknown };
 }
 
+const version = { commit: 'unknown', startedAt: expect.any(String) };
+
 describe('readiness against a real database', () => {
   it('is 503 with migrations pending on an unmigrated database', async () => {
     expect(await ready(db.pool)).toEqual({
       status: 503,
-      body: { status: 'unavailable', checks: { database: 'ok', migrations: 'pending' } },
+      body: { status: 'unavailable', checks: { database: 'ok', migrations: 'pending' }, version },
     });
   });
 
@@ -38,7 +40,7 @@ describe('readiness against a real database', () => {
     await migrate(db.pool, await loadMigrations(MIGRATIONS_DIR), { info: () => undefined });
     expect(await ready(db.pool)).toEqual({
       status: 200,
-      body: { status: 'ok', checks: { database: 'ok', migrations: 'ok' } },
+      body: { status: 'ok', checks: { database: 'ok', migrations: 'ok' }, version },
     });
   });
 
@@ -52,7 +54,11 @@ describe('readiness against a real database', () => {
     const result = await ready(unreachable);
     expect(result).toEqual({
       status: 503,
-      body: { status: 'unavailable', checks: { database: 'unavailable', migrations: 'unavailable' } },
+      body: {
+        status: 'unavailable',
+        checks: { database: 'unavailable', migrations: 'unavailable' },
+        version,
+      },
     });
     expect(Date.now() - started).toBeLessThan(6_000);
     await unreachable.end();

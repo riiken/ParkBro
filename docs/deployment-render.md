@@ -93,6 +93,7 @@ The API refuses to start in production while any simulator is still configured.
 
 ## 8. Known limitations of this setup
 
-- **Real client IPs.** The API sits behind the web app's server-side proxy. Rate limits per IP may see the proxy, not the customer (R-89). Staging is invite-only, so this matters only for the real launch, where the edge must forward the client IP.
+- **Real client IPs.** `TRUST_PROXY=uniquelocal`: the API takes the right-most `X-Forwarded-For` entry that is not a private address, so a value a visitor adds on the left is ignored (D-175). This assumes Render's edge appends the visitor's real IP; confirm on each new environment (R-89).
+- **Which build is live.** `GET /api/health/live` (API) and `GET /healthz` (web, admin) report the deployed commit (`RENDER_GIT_COMMIT`).
 - **Photos.** They live on one disk attached to one API instance. Move to object storage (S3 or R2) before running more than one API instance.
 - **Region.** Render has no India region; Singapore is the closest.

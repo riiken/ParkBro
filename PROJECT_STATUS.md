@@ -1,6 +1,6 @@
 # PROJECT STATUS
 
-Last updated: 2026-10-20
+Last updated: 2026-12-18
 
 ## CURRENT PHASE
 Phase 23: Production Hardening & Launch (final phase)
@@ -35,6 +35,33 @@ PHASE STATUS: COMPLETE
 - Phase 23: Production Hardening & Launch (2026-10-20)
 
 ## CURRENT WORK
+
+### 2026-12-18: CI repair, security fixes, version reporting (branch `develop`, pushed to GitHub)
+**Where things are:** `develop` on GitHub, CI runs on it. **No dev environment exists yet** (no Render services
+deploy from `develop`), so nothing new is live. Staging (Render, from `main`) still runs the October code until the
+owner merges a `develop` → `main` pull request.
+- **CI had been red on `main` since 2026-10-21** ("Audit round 1"). Two end-to-end tests were out of date, not the app:
+  the EV journey still used the old single connector dropdown (now checkboxes, several connectors allowed), and the
+  natural-language search test expected "no results" near Yelahanka, which the audit suites' listings in the shared
+  e2e database made false. Both tests updated.
+- **Upgrades:** Next.js 16.4.2 → 16.4.6 (7 moderate advisories, incl. HttpOnly cookie exposure and cross-user cache
+  leaks; Next 16.4.2 builds now refuse to run), and lockfile bumps `fast-uri` 3.1.9/4.2.4 and `semver` 7.8.6
+  (via Fastify). `pnpm audit --prod`: no known vulnerabilities.
+- **Environments (owner's working agreement):** dev deploys from `develop`, prod from `main` via a pull request the
+  owner merges. Today there is only the Render staging Blueprint on `main`; the dev/prod split is not set up yet.
+- **Rate-limit bypass fixed (D-175, R-89):** `TRUST_PROXY=true` trusted the whole `X-Forwarded-For` chain, so anyone
+  could pick their IP and dodge per-IP limits (OTP, search, booking). It now lists trusted proxies by address
+  (`uniquelocal` on Render); the client IP is the right-most non-private entry. `true` and hop counts are refused at
+  start-up. Still to confirm on a real Render environment that the edge appends the visitor's IP.
+- **Version reporting:** API `/api/health/live` and `/ready`, web and admin `/healthz` report the commit
+  (`RENDER_GIT_COMMIT`) and start time; Render health checks for web and admin now use `/healthz`.
+- **CI** runs on pushes to `main` and `develop` and on pull requests.
+- **Waiting on owner:** create the dev environment on Render (second Blueprint from `develop`; roughly doubles the
+  Render cost); merge the `develop` → `main` pull request to update staging.
+- **Open, proposed next:** CI audit gate is `high` only (moderate advisories slipped through); full UI review at
+  320–1280 px and shared dropdown/date/time/dialog components.
+
+### Earlier
 All 24 phases (0–23) are complete. A private, invite-only **staging deployment for Render** is defined in `render.yaml` (D-172; guide in `docs/deployment-render.md`). The code is ready for a controlled pilot; launch is blocked on external dependencies and owner actions (`docs/launch-checklist.md` §1). Local dev: `pnpm db:up && pnpm db:migrate && pnpm db:seed`, then `pnpm dev:api` and `pnpm dev:web` (sign in with 9000000001/2/3, code 246810); admin console `pnpm dev:admin` at http://localhost:4102 with 9000000009, code 246810, then `pnpm admin:dev-code` for the authenticator code.
 
 ## IMPLEMENTATION SUMMARY

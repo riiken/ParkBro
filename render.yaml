@@ -43,7 +43,7 @@ services:
       - key: HOST
         value: 0.0.0.0
       - key: TRUST_PROXY
-        value: 'true'
+        value: uniquelocal # Render's proxies and the web app reach the API from private addresses (D-175)
       - key: LOG_LEVEL
         value: info
       - key: DATABASE_URL
@@ -88,7 +88,7 @@ services:
     plan: starter
     buildCommand: export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm --filter @parkbro/web build
     startCommand: cd apps/web && ./node_modules/.bin/next start -H 0.0.0.0 -p $PORT
-    healthCheckPath: /
+    healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
         value: '24'
@@ -111,7 +111,7 @@ services:
     plan: starter
     buildCommand: export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && corepack pnpm install --frozen-lockfile --prod=false && corepack pnpm --filter @parkbro/admin build
     startCommand: cd apps/admin && ./node_modules/.bin/next start -H 0.0.0.0 -p $PORT
-    healthCheckPath: /sign-in
+    healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
         value: '24'

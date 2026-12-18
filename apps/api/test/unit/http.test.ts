@@ -305,13 +305,26 @@ describe('health and docs', () => {
         check: async () => ({ ready: false, checks: { database: 'unavailable', migrations: 'unavailable' } }),
       },
     });
-    expect((await app.inject({ url: '/api/health/live' })).json()).toEqual({ status: 'ok' });
+    const version = { commit: 'unknown', startedAt: expect.any(String) };
+    expect((await app.inject({ url: '/api/health/live' })).json()).toEqual({ status: 'ok', version });
     const ready = await app.inject({ url: '/api/health/ready' });
     expect(ready.statusCode).toBe(503);
     expect(ready.json()).toEqual({
       status: 'unavailable',
       checks: { database: 'unavailable', migrations: 'unavailable' },
+      version,
     });
+  });
+
+  it('reports the deployed commit (Render sets RENDER_GIT_COMMIT; GIT_COMMIT wins)', async () => {
+    const commit = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+    app = await testApp({ env: testEnv({ RENDER_GIT_COMMIT: commit }) });
+    const live = (await app.inject({ url: '/api/health/live' })).json() as { version: { commit: string } };
+    expect(live.version.commit).toBe(commit.slice(0, 12));
+    await app.close();
+    app = await testApp({ env: testEnv({ RENDER_GIT_COMMIT: commit, GIT_COMMIT: 'deadbeef' }) });
+    const ready = (await app.inject({ url: '/api/health/ready' })).json() as { version: { commit: string } };
+    expect(ready.version.commit).toBe('deadbeef');
   });
 
   it('serves an OpenAPI 3.1 document when enabled, and nothing when disabled', async () => {
@@ -325,5 +338,43 @@ describe('health and docs', () => {
     await app.close();
     app = await testApp({ env: testEnv({ API_DOCS_ENABLED: 'false' }) });
     expect((await app.inject({ url: '/api/docs/openapi.json' })).statusCode).toBe(404);
+  });
+});
+
+describe('client IP behind proxies', () => {
+  async function ipApp(trustProxy: string) {
+    return testApp({
+      env: testEnv({ TRUST_PROXY: trustProxy }),
+      extraRoutes: (api) => {
+        api.get('/test/ip', async (req) => ({ ip: req.ip }));
+      },
+    });
+  }
+  const ipOf = async (remoteAddress: string, headers: Record<string, string>) => {
+    if (!app) throw new Error('app not built');
+    return ((await app.inject({ url: '/api/test/ip', remoteAddress, headers })).json() as { ip: string }).ip;
+  };
+
+  it('with no trusted proxy, ignores X-Forwarded-For entirely', async () => {
+    app = await ipApp('false');
+    expect(await ipOf('10.0.0.5', { 'x-forwarded-for': '6.6.6.6' })).toBe('10.0.0.5');
+  });
+
+  it('behind private-network proxies, a value the client adds on the left cannot change its IP', async () => {
+    app = await ipApp('uniquelocal');
+    // The edge appended the real client (203.0.113.7) after whatever the client sent.
+    expect(await ipOf('10.0.0.5', { 'x-forwarded-for': '203.0.113.7' })).toBe('203.0.113.7');
+    expect(await ipOf('10.0.0.5', { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' })).toBe('203.0.113.7');
+    // Spoofing a private address on the left does not help either.
+    expect(await ipOf('10.0.0.5', { 'x-forwarded-for': '10.9.9.9, 203.0.113.7' })).toBe('203.0.113.7');
+    // Two internal hops (edge, then the web app's /api rewrite) are both skipped.
+    expect(await ipOf('10.0.0.5', { 'x-forwarded-for': '6.6.6.6, 203.0.113.7, 10.1.1.1' })).toBe(
+      '203.0.113.7',
+    );
+  });
+
+  it('a client connecting directly from the internet cannot set its IP with the header', async () => {
+    app = await ipApp('uniquelocal');
+    expect(await ipOf('198.51.100.20', { 'x-forwarded-for': '6.6.6.6' })).toBe('198.51.100.20');
   });
 });

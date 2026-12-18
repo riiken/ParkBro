@@ -36,7 +36,8 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     logger: loggerOptions(env, deps.logStream),
     genReqId: genRequestId,
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
-    trustProxy: env.TRUST_PROXY,
+    // Trusted proxy addresses, never `true`: the client IP is read from the right of X-Forwarded-For (env.ts).
+    trustProxy: env.TRUST_PROXY === false ? false : env.TRUST_PROXY.join(','),
     bodyLimit: 64 * 1024,
     return503OnClosing: true,
     routerOptions: { ignoreTrailingSlash: true },
@@ -59,7 +60,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
 
   await app.register(
     async (api) => {
-      await api.register(systemRoutes, { readiness: deps.readiness });
+      await api.register(systemRoutes, { readiness: deps.readiness, commit: env.APP_COMMIT });
       for (const module of deps.modules?.routeModules ?? []) await module.registerRoutes(api);
       if (env.API_DOCS_ENABLED) {
         api.get('/docs/openapi.json', { schema: { hide: true } }, async () => app.swagger());

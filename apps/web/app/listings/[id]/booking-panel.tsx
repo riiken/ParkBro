@@ -8,6 +8,7 @@ import { FormError } from '../../../components/field';
 import { VehicleForm, type Vehicle } from '../../../components/vehicle-form';
 import { addDays, addMonthsClamped, formatRupees, localToIso, todayLocal } from '../../../lib/booking';
 import { CONNECTOR_LABEL, MODE_LABEL, VEHICLE_LABEL } from '../../../lib/format';
+import { DateInput, TimeInput } from '../../../components/date-time-input';
 
 interface Quote {
   quoteId: string;
@@ -209,40 +210,35 @@ export function BookingPanel({
           <label htmlFor="date">
             {mode === 'MONTHLY' ? 'Start date' : mode === 'OVERNIGHT' ? 'Night of' : 'Date'}
           </label>
-          <input
+          <DateInput
             id="date"
             name="date"
-            type="date"
             min={today}
             defaultValue={defaultDate}
             required
-            onChange={reset}
+            onValueChange={reset}
           />
         </div>
         {TIMED.has(mode) ? (
           <div className="row">
             <div className="field">
               <label htmlFor="from">From</label>
-              <input
+              <TimeInput
                 id="from"
                 name="from"
-                type="time"
-                step={900}
                 defaultValue={isTime(defaults.from) ? defaults.from : '10:00'}
                 required
-                onChange={reset}
+                onValueChange={reset}
               />
             </div>
             <div className="field">
               <label htmlFor="to">Until</label>
-              <input
+              <TimeInput
                 id="to"
                 name="to"
-                type="time"
-                step={900}
                 defaultValue={isTime(defaults.to) ? defaults.to : '12:00'}
                 required
-                onChange={reset}
+                onValueChange={reset}
               />
             </div>
           </div>
@@ -254,15 +250,7 @@ export function BookingPanel({
           <>
             <div className="field">
               <label htmlFor="from">From (time)</label>
-              <input
-                id="from"
-                name="from"
-                type="time"
-                step={900}
-                defaultValue="09:00"
-                required
-                onChange={reset}
-              />
+              <TimeInput id="from" name="from" defaultValue="09:00" required onValueChange={reset} />
             </div>
             <p className="small muted">
               Renews every month on the same date until you or the host give notice. The host approves monthly

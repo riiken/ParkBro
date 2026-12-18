@@ -7,6 +7,8 @@ import { FormError } from '../../components/field';
 import { SearchIcon } from '../../components/icons';
 import { MapView } from '../../components/map-view';
 import { CONNECTOR_LABEL, MODE_LABEL, VEHICLE_LABEL, formatDistance, formatPrice } from '../../lib/format';
+import { todayLocal } from '../../lib/booking';
+import { DateInput, TimeInput } from '../../components/date-time-input';
 
 interface Place {
   name: string;
@@ -434,15 +436,15 @@ export function SearchView() {
             ) : null}
             <div className="field">
               <label htmlFor="date">Date (optional)</label>
-              <input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DateInput id="date" value={date} onValueChange={setDate} min={todayLocal()} />
             </div>
             <div className="field">
               <label htmlFor="from">From</label>
-              <input id="from" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <TimeInput id="from" value={from} onValueChange={setFrom} />
             </div>
             <div className="field">
               <label htmlFor="to">Until</label>
-              <input id="to" type="time" value={to} onChange={(e) => setTo(e.target.value)} />
+              <TimeInput id="to" value={to} onValueChange={setTo} />
             </div>
           </div>
 

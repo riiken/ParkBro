@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { FormError } from '../../../../../components/field';
 import { HostGate } from '../../../../../components/host-gate';
 import { addDays, formatTime, localToIso, todayLocal } from '../../../../../lib/booking';
+import { DateInput, TimeInput } from '../../../../../components/date-time-input';
 
 interface Calendar {
   timezone: string;
@@ -145,12 +146,7 @@ function Cal({ id, canWrite }: { id: string; canWrite: boolean }) {
         </button>
         <div className="field">
           <label htmlFor="cal-day">Day</label>
-          <input
-            id="cal-day"
-            type="date"
-            value={day}
-            onChange={(e) => e.target.value && setDay(e.target.value)}
-          />
+          <DateInput id="cal-day" value={day} onValueChange={(v) => v && setDay(v)} required />
         </div>
         <button type="button" className="link" onClick={() => setDay(addDays(day, 1))}>
           Next day →
@@ -192,16 +188,16 @@ function Cal({ id, canWrite }: { id: string; canWrite: boolean }) {
           <h2>Block time</h2>
           <div className="field">
             <label htmlFor="b-date">Date</label>
-            <input id="b-date" name="date" type="date" min={todayLocal()} defaultValue={day} key={day} />
+            <DateInput id="b-date" name="date" min={todayLocal()} defaultValue={day} key={day} required />
           </div>
           <div className="row">
             <div className="field">
               <label htmlFor="b-from">From</label>
-              <input id="b-from" name="from" type="time" step={900} defaultValue="09:00" />
+              <TimeInput id="b-from" name="from" defaultValue="09:00" required />
             </div>
             <div className="field">
               <label htmlFor="b-to">Until</label>
-              <input id="b-to" name="to" type="time" step={900} defaultValue="18:00" />
+              <TimeInput id="b-to" name="to" defaultValue="18:00" required />
             </div>
           </div>
           {cal.units.length > 1 ? (

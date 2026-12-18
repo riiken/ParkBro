@@ -35,7 +35,8 @@ describe('loadEnv', () => {
     expect(env.API_DOCS_ENABLED).toBe(false);
   });
 
-  it('TRUST_PROXY lists trusted proxy addresses; "true" (spoofable) and hop counts are refused', () => {
+  it('TRUST_PROXY lists trusted proxy addresses; a leftover "true" means private proxies only; hop counts are refused', () => {
+    expect(loadEnv({ ...base, TRUST_PROXY: 'true' }).TRUST_PROXY).toEqual(['uniquelocal']);
     expect(loadEnv({ ...base, TRUST_PROXY: 'false' }).TRUST_PROXY).toBe(false);
     expect(loadEnv({ ...base, TRUST_PROXY: 'uniquelocal' }).TRUST_PROXY).toEqual(['uniquelocal']);
     expect(loadEnv({ ...base, TRUST_PROXY: 'loopback, 10.0.0.0/8,fd00::/8' }).TRUST_PROXY).toEqual([
@@ -43,7 +44,7 @@ describe('loadEnv', () => {
       '10.0.0.0/8',
       'fd00::/8',
     ]);
-    for (const bad of ['true', '1', '10.0.0.0/33', '10.0.0.0/8/1', 'everything', 'uniquelocal,true']) {
+    for (const bad of ['1', '10.0.0.0/33', '10.0.0.0/8/1', 'everything', 'uniquelocal,true']) {
       expect(() => loadEnv({ ...base, TRUST_PROXY: bad }), bad).toThrow(/TRUST_PROXY/);
     }
   });

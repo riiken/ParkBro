@@ -20,6 +20,11 @@ const app = await buildApp({
 
 pool.on('error', (error) => app.log.error({ err: error }, 'idle database client error'));
 app.log.info({ config: describeEnv(env) }, 'starting api');
+if (process.env.TRUST_PROXY?.trim().toLowerCase() === 'true') {
+  app.log.warn(
+    "TRUST_PROXY=true is read as 'uniquelocal' (never trust every proxy); set it to uniquelocal (D-175)",
+  );
+}
 
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {

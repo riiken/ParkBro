@@ -44,6 +44,8 @@ const envSchema = z
         'must be comma-separated 10-digit mobile numbers',
       )
       .optional(),
+    // Load the sample hosts, listings and customers on start (D-178). Unset: on for staging, off elsewhere.
+    SAMPLE_DATA_ON_START: z.stringbool().optional(),
     DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(5_000),
     // Which proxies in front of the API may add to X-Forwarded-For, by address: 'false' (none, local development) or
     // a comma list of presets (loopback, linklocal, uniquelocal = private ranges) and IPs/CIDRs. The client IP is
@@ -108,8 +110,9 @@ const envSchema = z
       .regex(/^(-?\d+(\.\d+)?,){3}-?\d+(\.\d+)?$/)
       .default('77.30,12.70,77.95,13.30'),
     // Operational tuning (trust-and-safety §5). Raise for NAT-heavy networks or automated test environments.
-    OTP_SEND_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().min(1).max(100_000).default(20),
-    OTP_VERIFY_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().min(1).max(100_000).default(60),
+    // Unset: 20 and 60, or 500 and 1500 on staging, where testers can share one address (D-178).
+    OTP_SEND_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().min(1).max(100_000).optional(),
+    OTP_VERIFY_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().min(1).max(100_000).optional(),
     // Scheduled maintenance (hold expiry, completion, purges) via pg-boss. Disable for one-off processes.
     JOBS_ENABLED: z.stringbool().default(true),
     // Payments (D-120). 'fake' is an in-process simulator for development and tests; production needs Razorpay.
@@ -235,6 +238,10 @@ const envSchema = z
   .transform((env) => ({
     ...env,
     API_DOCS_ENABLED: env.API_DOCS_ENABLED ?? env.NODE_ENV !== 'production',
+    SAMPLE_DATA_ON_START:
+      (env.SAMPLE_DATA_ON_START ?? env.STAGING) && (env.STAGING || env.NODE_ENV === 'development'),
+    OTP_SEND_LIMIT_PER_IP_PER_HOUR: env.OTP_SEND_LIMIT_PER_IP_PER_HOUR ?? (env.STAGING ? 500 : 20),
+    OTP_VERIFY_LIMIT_PER_IP_PER_HOUR: env.OTP_VERIFY_LIMIT_PER_IP_PER_HOUR ?? (env.STAGING ? 1500 : 60),
     /** Short commit of this build, or 'unknown' (local development). */
     APP_COMMIT: (env.GIT_COMMIT ?? env.RENDER_GIT_COMMIT ?? 'unknown').slice(0, 12),
   }));
@@ -283,6 +290,7 @@ export function describeEnv(env: Env): Record<string, unknown> {
     AI_MODEL: env.AI_MODEL,
     OPS_MONITOR_ENABLED: env.OPS_MONITOR_TOKEN !== undefined,
     STAGING: env.STAGING,
+    SAMPLE_DATA_ON_START: env.SAMPLE_DATA_ON_START,
     GEOCODER_PROVIDER: env.GEOCODER_PROVIDER,
     DATABASE_SSL: env.DATABASE_SSL,
     PILOT_CUSTOMER_CLEARANCE: env.PILOT_CUSTOMER_CLEARANCE,

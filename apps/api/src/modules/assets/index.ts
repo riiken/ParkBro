@@ -15,6 +15,8 @@ import { assetAdminRoutes, assetHostRoutes } from './http/routes.ts';
 import type { AssetsDb } from './infrastructure/tables.ts';
 
 export type { AssetStatus } from './domain/state-machine.ts';
+/** Photo processing, for the sample-data seed to restore photos a restart wiped (D-178). */
+export { processListingPhoto } from './infrastructure/images.ts';
 
 export interface AssetsModule {
   registerRoutes(api: FastifyInstance): Promise<void>;

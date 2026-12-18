@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
 import { createModules } from './composition.ts';
 import { databaseReadiness } from './modules/system/index.ts';
@@ -44,3 +46,15 @@ await app.listen({ host: env.HOST, port: env.PORT });
 const jobs: JobRunner | undefined = env.JOBS_ENABLED
   ? await startJobRunner({ connectionString: env.DATABASE_URL, jobs: modules.jobs, logger: app.log })
   : undefined;
+
+// Sample data (D-178): a separate process after listen, so a slow or failing seed never blocks the API or health checks.
+if (env.SAMPLE_DATA_ON_START) {
+  const seed = spawn(process.execPath, [fileURLToPath(new URL('./cli/dev-seed.ts', import.meta.url))], {
+    env: process.env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  seed.on('exit', (code) => {
+    if (code === 0) app.log.info('sample data ready');
+    else app.log.error({ code }, 'sample data seed failed');
+  });
+}

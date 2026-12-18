@@ -1,6 +1,6 @@
 # PROJECT STATUS
 
-Last updated: 2026-10-20
+Last updated: 2026-12-18
 
 ## CURRENT PHASE
 Phase 23: Production Hardening & Launch (final phase)
@@ -35,6 +35,22 @@ PHASE STATUS: COMPLETE
 - Phase 23: Production Hardening & Launch (2026-10-20)
 
 ## CURRENT WORK
+
+### 2026-12-18: CI repair and security upgrades (branch `develop`, not yet pushed)
+- **CI had been red on `main` since 2026-10-21** ("Audit round 1"). Two end-to-end tests were out of date, not the app:
+  the EV journey still used the old single connector dropdown (now checkboxes, several connectors allowed), and the
+  natural-language search test expected "no results" near Yelahanka, which the audit suites' listings in the shared
+  e2e database made false. Both tests updated.
+- **Upgrades:** Next.js 16.4.2 → 16.4.6 (7 moderate advisories, incl. HttpOnly cookie exposure and cross-user cache
+  leaks; Next 16.4.2 builds now refuse to run), and lockfile bumps `fast-uri` 3.1.9/4.2.4 and `semver` 7.8.6
+  (via Fastify). `pnpm audit --prod`: no known vulnerabilities.
+- **Environments (owner's working agreement):** dev deploys from `develop`, prod from `main` via a pull request the
+  owner merges. Today there is only the Render staging Blueprint on `main`; the dev/prod split is not set up yet.
+- **Open, proposed next:** client IP is taken from a spoofable `X-Forwarded-For` (`TRUST_PROXY=true` trusts the whole
+  chain), so per-IP rate limits can be dodged; the health endpoint does not report the deployed version; CI audit
+  gate is `high` only; full UI review at 320–1280 px.
+
+### Earlier
 All 24 phases (0–23) are complete. A private, invite-only **staging deployment for Render** is defined in `render.yaml` (D-172; guide in `docs/deployment-render.md`). The code is ready for a controlled pilot; launch is blocked on external dependencies and owner actions (`docs/launch-checklist.md` §1). Local dev: `pnpm db:up && pnpm db:migrate && pnpm db:seed`, then `pnpm dev:api` and `pnpm dev:web` (sign in with 9000000001/2/3, code 246810); admin console `pnpm dev:admin` at http://localhost:4102 with 9000000009, code 246810, then `pnpm admin:dev-code` for the authenticator code.
 
 ## IMPLEMENTATION SUMMARY

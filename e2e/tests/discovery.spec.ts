@@ -111,8 +111,13 @@ test('a customer describes what they need and the search is filled in and run', 
   }
   await expect(page.getByLabel('Where?')).toHaveValue('Yelahanka');
   await expect(page.getByLabel('Connector')).toHaveValue('CCS2');
-  // The regular search ran; availability comes from it, never from the AI.
-  await expect(page.getByRole('heading', { name: /No spots found near Yelahanka/ })).toBeVisible();
+  // The regular search ran; availability comes from it, never from the AI. Other suites may have left listings
+  // near Yelahanka in the shared e2e database, so accept either outcome of that search.
+  await expect(
+    page
+      .getByRole('heading', { name: /No spots found near Yelahanka/ })
+      .or(page.locator('.results-count').filter({ hasText: /near Yelahanka/ })),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Yes' }).click();
   await expect(page.getByText('Thanks for the feedback.')).toBeVisible();
 });

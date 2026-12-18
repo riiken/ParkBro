@@ -128,7 +128,10 @@ test('a host lists an EV charger; a driver books it and starts and stops chargin
     .getByLabel('Registration number')
     .fill(`KA 53 ${pick()}${pick()} ${1000 + Math.floor(Math.random() * 9000)}`);
   await expect(driver.getByLabel('Electric vehicle')).toBeChecked();
-  await driver.getByLabel('Charging connector').selectOption('TYPE2');
+  // Connectors are checkboxes (a car can take several); CCS2 is ticked by default. Make this a Type 2 car.
+  const connectors = driver.getByRole('group', { name: 'Charging connectors it takes' });
+  await connectors.getByLabel('CCS2', { exact: true }).uncheck();
+  await connectors.getByLabel('Type 2', { exact: true }).check();
   await driver.getByRole('button', { name: 'Save vehicle' }).click();
   const w = nextWindow();
   await driver.getByLabel('Date').fill(w.date);

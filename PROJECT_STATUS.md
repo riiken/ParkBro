@@ -36,6 +36,11 @@ PHASE STATUS: COMPLETE
 
 ## CURRENT WORK
 
+### 2026-12-18 (evening): custom date and time pickers (D-177)
+- All 15 browser-default date/time fields replaced by shared pickers (calendar dialog, 15-minute time list, typing
+  accepted, bottom sheet on phones). Parsing in `@parkbro/web-kit` with unit tests; new `e2e/tests/pickers.spec.ts`.
+- Pushed to `develop` with a pull request to `main`; **not merged** (owner merges, per the working agreement).
+
 ### 2026-12-18 (later): new visual design for the web app (D-176)
 - Owner feedback: the site still looked AI-generated; no visual changes had been made yet. Redesigned with the
   ui-ux-pro-max skill: warm paper/ink/marigold palette, Fraunces + Inter, no gradients; home page rebuilt; search
@@ -44,7 +49,7 @@ PHASE STATUS: COMPLETE
 - API deploy of PR #1 failed on Render (dashboard still had `TRUST_PROXY=true`); PR #2 reads a leftover `true` as
   `uniquelocal` with a warning so the new API starts.
 - Owner authorised automatic push and merge for this round (one-time); merges only after CI passes.
-- **Still to do (UI):** shared custom dropdown/date/time pickers and dialog; admin console restyle; listing page and
+- **Still to do (UI):** shared custom dropdown (select) and dialog components; admin console restyle; listing page and
   booking flow detail pass; dark-mode screenshots.
 
 ### 2026-12-18: CI repair, security fixes, version reporting (branch `develop`, pushed to GitHub)

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_OTP_CODE } from '../playwright.config.ts';
+import { formatDateDisplay } from '../../packages/web-kit/src/date-time.ts';
 import { istDate, suffix } from './audit-helpers.ts';
 import { adminSession, samplePhoto, uniquePhone } from './helpers.ts';
 
@@ -140,13 +141,13 @@ test('every editor field saves and survives a reload; the public listing shows t
   await expect(page.getByLabel(/^Hourly/)).toHaveValue('50');
   await expect(page.getByLabel(/^Daily/)).toHaveValue('300');
   await expect(page.getByLabel(/^Overnight \(/)).toHaveValue('150');
-  await expect(page.getByLabel('Overnight from')).toHaveValue('21:00');
-  await expect(page.getByLabel('Overnight until')).toHaveValue('07:00');
+  await expect(page.getByLabel('Overnight from')).toHaveValue('9:00 pm');
+  await expect(page.getByLabel('Overnight until')).toHaveValue('7:00 am');
   await expect(page.getByLabel(/^Monthly/)).toHaveValue('3500');
   await expect(schedule.getByLabel('Sat', { exact: true })).not.toBeChecked();
   await expect(schedule.getByLabel('Mon', { exact: true })).toBeChecked();
-  await expect(schedule.getByLabel('From')).toHaveValue('08:00');
-  await expect(schedule.getByLabel('Until')).toHaveValue('20:00');
+  await expect(schedule.getByLabel('From')).toHaveValue('8:00 am');
+  await expect(schedule.getByLabel('Until')).toHaveValue('8:00 pm');
   await expect(page.getByLabel('How to get in (private)')).toHaveValue(PRIVATE_ACCESS);
   await expect(settings.getByLabel(/I approve/)).toBeChecked();
   await expect(settings.getByLabel(/Shortest hourly/)).toHaveValue('2');
@@ -217,7 +218,7 @@ test('every editor field saves and survives a reload; the public listing shows t
   await block.getByRole('button', { name: 'Block' }).click();
   expect((await saved).status()).toBe(201);
   // The calendar jumps to the blocked day; space B2 shows the block, B1 doesn't.
-  await expect(page.getByLabel('Day')).toHaveValue(istDate(4));
+  await expect(page.getByLabel('Day')).toHaveValue(formatDateDisplay(istDate(4)));
   const b2 = page.getByRole('region', { name: 'Space B2' });
   await expect(b2.locator('.blocked')).toContainText('Blocked: Painting');
   await expect(page.getByRole('region', { name: 'Space B1' }).locator('.blocked')).toHaveCount(0);

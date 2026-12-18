@@ -16,6 +16,7 @@ import {
   uploadPhoto,
   type HostAsset,
 } from '../../../../lib/host';
+import { TimeInput } from '../../../../components/date-time-input';
 
 const PARKING_MODES = [
   { mode: 'HOURLY', unit: 'PER_HOUR', label: 'Per hour' },
@@ -600,20 +601,20 @@ function ParkingPrices({ asset, onSaved, disabled }: SectionProps) {
         <div className="row">
           <div className="field">
             <label htmlFor="overnightStart">Overnight from</label>
-            <input
+            <TimeInput
               id="overnightStart"
               name="overnightStart"
-              type="time"
               defaultValue={rate('OVERNIGHT')?.overnightStart ?? '20:00'}
+              required
             />
           </div>
           <div className="field">
             <label htmlFor="overnightEnd">Overnight until</label>
-            <input
+            <TimeInput
               id="overnightEnd"
               name="overnightEnd"
-              type="time"
               defaultValue={rate('OVERNIGHT')?.overnightEnd ?? '08:00'}
+              required
             />
           </div>
         </div>
@@ -693,16 +694,16 @@ function ScheduleSection({ asset, onSaved, disabled }: SectionProps) {
             <div className="row">
               <div className="field">
                 <label htmlFor="startLocal">From</label>
-                <input
+                <TimeInput
                   id="startLocal"
                   name="startLocal"
-                  type="time"
                   defaultValue={first?.startLocal ?? '09:00'}
+                  required
                 />
               </div>
               <div className="field">
                 <label htmlFor="endLocal">Until</label>
-                <input id="endLocal" name="endLocal" type="time" defaultValue={first?.endLocal ?? '19:00'} />
+                <TimeInput id="endLocal" name="endLocal" defaultValue={first?.endLocal ?? '19:00'} required />
               </div>
             </div>
             <p className="hint">

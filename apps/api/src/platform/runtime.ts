@@ -1,6 +1,7 @@
 import type { Kysely } from 'kysely';
 import { createAuditLog, type AuditTables } from './audit/audit-log.ts';
 import type { Env } from './config/env.ts';
+import { SAMPLE_SIGN_IN_PHONES } from './config/sample-accounts.ts';
 import { createFieldCipher, parseKeyring } from './crypto/field-cipher.ts';
 import { createKeyedHasher } from './crypto/keyed-hash.ts';
 import { consoleOtpSender, noopOtpSender, type OtpSender } from './providers/otp.ts';
@@ -22,9 +23,13 @@ export function createPlatformServices<DB>(
     otpSender: overrides.otpSender ?? (fixedCode ? noopOtpSender() : consoleOtpSender()),
     generateOtpCode: fixedCode ? () => fixedCode : () => String(randomInt(0, 1_000_000)).padStart(6, '0'),
     otpSendLimitPerIpHour: env.OTP_SEND_LIMIT_PER_IP_PER_HOUR,
-    // Staging is invite-only (D-172): sign-in codes go only to these numbers.
+    // Staging is invite-only (D-172): sign-in codes go only to these numbers, plus the sample accounts (D-178).
     otpAllowedPhones: env.STAGING_ALLOWED_PHONES
-      ? new Set(env.STAGING_ALLOWED_PHONES.split(',').map((p) => `+91${p.replace(/\D/g, '').slice(-10)}`))
+      ? new Set(
+          [...env.STAGING_ALLOWED_PHONES.split(','), ...(env.STAGING ? SAMPLE_SIGN_IN_PHONES : [])].map(
+            (p) => `+91${p.replace(/\D/g, '').slice(-10)}`,
+          ),
+        )
       : undefined,
     otpVerifyLimitPerIpHour: env.OTP_VERIFY_LIMIT_PER_IP_PER_HOUR,
   };

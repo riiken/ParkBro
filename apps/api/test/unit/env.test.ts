@@ -69,6 +69,40 @@ describe('loadEnv', () => {
     expect(message).not.toContain('not-a-port');
   });
 
+  it('staging defaults (D-178): sample data on, higher per-IP sign-in limits; development and production unchanged', () => {
+    const dev = loadEnv(base);
+    expect(dev).toMatchObject({
+      SAMPLE_DATA_ON_START: false,
+      OTP_SEND_LIMIT_PER_IP_PER_HOUR: 20,
+      OTP_VERIFY_LIMIT_PER_IP_PER_HOUR: 60,
+    });
+    expect(loadEnv({ ...base, SAMPLE_DATA_ON_START: 'true' }).SAMPLE_DATA_ON_START).toBe(true);
+    const staging = loadEnv({
+      ...base,
+      ...realKeys,
+      NODE_ENV: 'production',
+      STAGING: 'true',
+      OTP_PROVIDER: 'dev-fixed',
+      OTP_DEV_FIXED_CODE: '246810',
+      DATABASE_SSL: 'disable',
+      STAGING_ALLOWED_PHONES: '9876543210',
+    });
+    expect(staging).toMatchObject({
+      SAMPLE_DATA_ON_START: true,
+      OTP_SEND_LIMIT_PER_IP_PER_HOUR: 500,
+      OTP_VERIFY_LIMIT_PER_IP_PER_HOUR: 1500,
+    });
+    // Only development or staging, even if asked; an explicit limit always wins.
+    const other = loadEnv({
+      ...base,
+      NODE_ENV: 'test',
+      SAMPLE_DATA_ON_START: 'true',
+      OTP_SEND_LIMIT_PER_IP_PER_HOUR: '30',
+    });
+    expect(other.SAMPLE_DATA_ON_START).toBe(false);
+    expect(other.OTP_SEND_LIMIT_PER_IP_PER_HOUR).toBe(30);
+  });
+
   it('requires TLS to the database in production', () => {
     expect(() => loadEnv({ ...base, ...realKeys, NODE_ENV: 'production' })).toThrow(/must use TLS/);
   });

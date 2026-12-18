@@ -36,10 +36,18 @@ PHASE STATUS: COMPLETE
 
 ## CURRENT WORK
 
+### 2026-12-18 (night): staging API errors fixed, sample data (D-178)
+- Cause: the staging API is on Render's free plan, which can't receive private-network traffic, so every `/api` call
+  through the web and admin apps returned 500. Interim fix: they proxy to the API's public URL. **Owner action:**
+  move `parkbro-api` to Starter (also gives the photo disk and keeps scheduled jobs running), then switch back.
+- Sample data: 7 hosts, 21 listings, 3 customers and a Demo account (9000000000), loaded on every staging start and
+  safe to rerun. Also fixed a seed bug (it could not sign in an account that already existed).
+- Found: the contact-details filter blocks the word "signal" (as in "traffic signal") in listing text. Not changed yet.
+
 ### 2026-12-18 (evening): custom date and time pickers (D-177)
 - All 15 browser-default date/time fields replaced by shared pickers (calendar dialog, 15-minute time list, typing
   accepted, bottom sheet on phones). Parsing in `@parkbro/web-kit` with unit tests; new `e2e/tests/pickers.spec.ts`.
-- Pushed to `develop` with a pull request to `main`; **not merged** (owner merges, per the working agreement).
+- Merged to `main` as PR #4 after CI passed (owner asked); live on staging at 6feb115.
 
 ### 2026-12-18 (later): new visual design for the web app (D-176)
 - Owner feedback: the site still looked AI-generated; no visual changes had been made yet. Redesigned with the

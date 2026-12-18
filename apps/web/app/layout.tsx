@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from 'next';
+import { Fraunces, Inter } from 'next/font/google';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { LogoMark } from '../components/icons';
 import { SiteNav } from '../components/site-nav';
 import './globals.css';
+
+// Self-hosted at build time (served from our origin, so the strict CSP's font-src 'self' holds).
+const display = Fraunces({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
+const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'ParkBro', template: '%s · ParkBro' },
@@ -16,8 +21,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f8fc' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0e17' },
+    { media: '(prefers-color-scheme: light)', color: '#f6f3ec' },
+    { media: '(prefers-color-scheme: dark)', color: '#14130f' },
   ],
 };
 
@@ -25,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Every page renders per request so it carries the CSP nonce (proxy.ts).
   await connection();
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body>
         <a href="#main" className="skip-link">
           Skip to content

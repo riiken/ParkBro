@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MapView } from '../../../components/map-view';
+import { API_ORIGIN } from '../../../lib/api-origin';
 import { notFound } from 'next/navigation';
 import {
   CONNECTOR_LABEL,
@@ -57,11 +58,7 @@ interface PublicListing {
   };
 }
 
-const API =
-  process.env.API_INTERNAL_URL ??
-  (process.env.API_INTERNAL_HOSTPORT
-    ? `http://${process.env.API_INTERNAL_HOSTPORT}`
-    : 'http://127.0.0.1:4101');
+const API = API_ORIGIN;
 
 async function loadListing(
   id: string,

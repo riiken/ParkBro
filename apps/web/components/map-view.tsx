@@ -102,21 +102,21 @@ export function MapView({ center, zoom = 14, points, area, picker, label, classN
               id: 'area-fill',
               type: 'fill',
               source: 'area',
-              paint: { 'fill-color': '#4f46e5', 'fill-opacity': 0.14 },
+              paint: { 'fill-color': '#b4610c', 'fill-opacity': 0.14 },
             });
             map.addLayer({
               id: 'area-line',
               type: 'line',
               source: 'area',
-              paint: { 'line-color': '#4f46e5', 'line-width': 2 },
+              paint: { 'line-color': '#b4610c', 'line-width': 2 },
             });
           });
         } else if (!picker && !points?.length) {
-          new maplibre.Marker({ color: '#4f46e5' }).setLngLat([center.longitude, center.latitude]).addTo(map);
+          new maplibre.Marker({ color: '#b4610c' }).setLngLat([center.longitude, center.latitude]).addTo(map);
         }
 
         if (picker) {
-          const pin = new maplibre.Marker({ color: '#4f46e5', draggable: true })
+          const pin = new maplibre.Marker({ color: '#b4610c', draggable: true })
             .setLngLat([center.longitude, center.latitude])
             .addTo(map);
           const report = () => {

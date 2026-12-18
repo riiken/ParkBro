@@ -36,6 +36,17 @@ PHASE STATUS: COMPLETE
 
 ## CURRENT WORK
 
+### 2026-12-18 (later): new visual design for the web app (D-176)
+- Owner feedback: the site still looked AI-generated; no visual changes had been made yet. Redesigned with the
+  ui-ux-pro-max skill: warm paper/ink/marigold palette, Fraunces + Inter, no gradients; home page rebuilt; search
+  panel clipping fixed; "guaranteed" claim removed. Checked at 320/360/390/430/1280 px (no horizontal scroll) on
+  home, search, sign-in, account, bookings and host screens.
+- API deploy of PR #1 failed on Render (dashboard still had `TRUST_PROXY=true`); PR #2 reads a leftover `true` as
+  `uniquelocal` with a warning so the new API starts.
+- Owner authorised automatic push and merge for this round (one-time); merges only after CI passes.
+- **Still to do (UI):** shared custom dropdown/date/time pickers and dialog; admin console restyle; listing page and
+  booking flow detail pass; dark-mode screenshots.
+
 ### 2026-12-18: CI repair, security fixes, version reporting (branch `develop`, pushed to GitHub)
 **Where things are:** `develop` on GitHub, CI runs on it. **No dev environment exists yet** (no Render services
 deploy from `develop`), so nothing new is live. Staging (Render, from `main`) still runs the October code until the

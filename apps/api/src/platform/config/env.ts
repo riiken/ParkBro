@@ -48,14 +48,16 @@ const envSchema = z
     // Which proxies in front of the API may add to X-Forwarded-For, by address: 'false' (none, local development) or
     // a comma list of presets (loopback, linklocal, uniquelocal = private ranges) and IPs/CIDRs. The client IP is
     // the right-most X-Forwarded-For entry not from a trusted proxy, so values a client adds on the left are never
-    // used. 'true' (trust every hop) would let anyone pick their IP and dodge per-IP rate limits, so it is refused;
-    // so are bare hop counts, which Fastify ignores (it fails closed). Render: uniquelocal (render.yaml).
+    // used. 'true' would mean "trust every hop" and let anyone pick their IP, so it is never honoured: a leftover
+    // 'true' (older render.yaml, still in a dashboard) is read as 'uniquelocal' and main.ts logs a warning, so a
+    // deploy keeps running safely. Bare hop counts are refused (Fastify ignores them). Render: uniquelocal.
     TRUST_PROXY: z
       .string()
       .default('false')
       .transform((value, ctx): false | string[] => {
         const v = value.trim().toLowerCase();
         if (v === 'false' || v === '') return false;
+        if (v === 'true') return ['uniquelocal'];
         const items = v.split(',').map((item) => item.trim());
         const valid = (item: string) => {
           if (['loopback', 'linklocal', 'uniquelocal'].includes(item)) return true;
@@ -68,10 +70,7 @@ const envSchema = z
         if (items.every(valid)) return items;
         ctx.addIssue({
           code: 'custom',
-          message:
-            v === 'true'
-              ? "'true' trusts every proxy and lets clients spoof their IP; list the proxy addresses (e.g. uniquelocal)"
-              : 'must be false or a comma list of loopback, linklocal, uniquelocal, IPs or CIDRs',
+          message: 'must be false or a comma list of loopback, linklocal, uniquelocal, IPs or CIDRs',
         });
         return z.NEVER;
       }),

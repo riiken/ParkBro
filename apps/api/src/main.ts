@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
+import { resolveMediaDir } from './platform/providers/media-dir.ts';
 import { createModules } from './composition.ts';
 import { databaseReadiness } from './modules/system/index.ts';
 import { describeEnv, loadEnv } from './platform/config/env.ts';
@@ -25,6 +26,12 @@ app.log.info({ config: describeEnv(env) }, 'starting api');
 if (process.env.TRUST_PROXY?.trim().toLowerCase() === 'true') {
   app.log.warn(
     "TRUST_PROXY=true is read as 'uniquelocal' (never trust every proxy); set it to uniquelocal (D-175)",
+  );
+}
+
+if (resolveMediaDir(env).fallback) {
+  app.log.warn(
+    'MEDIA_STORAGE_DIR is not writable; staging keeps photos in a temporary folder until restart (D-178)',
   );
 }
 

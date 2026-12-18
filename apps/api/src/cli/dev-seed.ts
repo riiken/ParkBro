@@ -9,6 +9,7 @@ import { MIGRATIONS_DIR } from '../platform/db/cli-paths.ts';
 import { createDb, createPool } from '../platform/db/database.ts';
 import { loadMigrations } from '../platform/db/migrator.ts';
 import { memoryOtpSender } from '../platform/providers/otp.ts';
+import { resolveMediaDir } from '../platform/providers/media-dir.ts';
 import { localDiskStorage } from '../platform/providers/object-storage.ts';
 import { processListingPhoto } from '../modules/assets/index.ts';
 import { SAMPLE_ADMIN_PHONE, SAMPLE_CUSTOMERS, SAMPLE_HOSTS } from '../platform/config/sample-accounts.ts';
@@ -40,7 +41,7 @@ const app = await buildApp({
   modules,
 });
 await app.ready();
-const storage = localDiskStorage(env.MEDIA_STORAGE_DIR);
+const storage = localDiskStorage(resolveMediaDir(env).dir);
 
 let ip = 1;
 const request = async (
@@ -130,12 +131,15 @@ async function photo(hue: number, label: 'P' | 'EV') {
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
-async function existingAssetId(title: string) {
-  const row = await pool.query<{ id: string }>(
-    `SELECT id FROM assets.assets WHERE title = $1 AND status <> 'ARCHIVED' ORDER BY created_at LIMIT 1`,
+/** A finished sample listing with this title. Drafts a failed run left behind are archived so they are redone. */
+async function existingAssetId(title: string, hostCookie: string) {
+  const rows = await pool.query<{ id: string; status: string }>(
+    `SELECT id, status FROM assets.assets WHERE title = $1 AND status <> 'ARCHIVED' ORDER BY created_at`,
     [title],
   );
-  return row.rows[0]?.id;
+  for (const row of rows.rows)
+    if (row.status === 'DRAFT') await send('POST', `/api/v1/host/assets/${row.id}/archive`, {}, hostCookie);
+  return rows.rows.find((row) => row.status !== 'DRAFT')?.id;
 }
 
 async function listing(hostCookie: string, s: SampleListing) {
@@ -255,13 +259,13 @@ try {
     hostCookies.push(cookie);
   }
   for (const s of SAMPLE_LISTINGS) {
-    const existing = await existingAssetId(s.title);
+    const cookie = hostCookies[s.host];
+    if (!cookie) throw new Error(`no sample host ${s.host}`);
+    const existing = await existingAssetId(s.title, cookie);
     if (existing) {
       restored += await restorePhotos(s, existing);
       continue;
     }
-    const cookie = hostCookies[s.host];
-    if (!cookie) throw new Error(`no sample host ${s.host}`);
     await listing(cookie, s);
     created++;
   }

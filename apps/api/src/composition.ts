@@ -43,6 +43,7 @@ import type { Env } from './platform/config/env.ts';
 import { createDomainEventBus } from './platform/events/domain-events.ts';
 import { fixtureGeocoder, type Geocoder } from './platform/providers/geocoding.ts';
 import { photonGeocoder } from './platform/providers/photon.ts';
+import { resolveMediaDir } from './platform/providers/media-dir.ts';
 import { localDiskStorage, type ObjectStorage } from './platform/providers/object-storage.ts';
 import type { ScheduledJob } from './platform/jobs/job-runner.ts';
 import type { OtpSender } from './platform/providers/otp.ts';
@@ -99,7 +100,7 @@ export function createModules<DB>(
     overrides.otpSender ? { otpSender: overrides.otpSender } : {},
   );
   const events = createDomainEventBus();
-  const storage = overrides.storage ?? localDiskStorage(env.MEDIA_STORAGE_DIR);
+  const storage = overrides.storage ?? localDiskStorage(resolveMediaDir(env).dir);
 
   const identity = createIdentityModule({ db, ...platform });
   const reservations = overrides.reservations ?? createBookingReservations(db);

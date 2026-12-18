@@ -42,6 +42,10 @@ PHASE STATUS: COMPLETE
   move `parkbro-api` to Starter (also gives the photo disk and keeps scheduled jobs running), then switch back.
 - Sample data: 7 hosts, 21 listings, 3 customers and a Demo account (9000000000), loaded on every staging start and
   safe to rerun. Also fixed a seed bug (it could not sign in an account that already existed).
+- Follow-up: on the free plan `/var/data` (the paid disk) can't be written, so the seed and every host photo upload
+  failed. Staging now falls back to a temporary folder (photos lost on restart; the seed restores its own), and the
+  seed archives and redoes a listing a failed run left half-built.
+- Found: `discovery.test.ts` "limits searches per IP" failed once and then passed 4 times (likely a minute-window edge).
 - Found: the contact-details filter blocks the word "signal" (as in "traffic signal") in listing text. Not changed yet.
 
 ### 2026-12-18 (evening): custom date and time pickers (D-177)

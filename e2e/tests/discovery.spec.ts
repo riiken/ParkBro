@@ -43,7 +43,10 @@ test('a customer finds a nearby listing and views it without seeing the exact ad
   await expect(page.locator('form [role="alert"]')).toContainText('Choose a place');
 
   await page.getByLabel('Where?').fill('kora');
-  await page.getByRole('button', { name: /Koramangala/ }).click();
+  await page
+    .locator('#where-options')
+    .getByRole('button', { name: /Koramangala/ })
+    .click();
   await chooseOption(page.getByLabel('Booking type'), 'HOURLY');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
 

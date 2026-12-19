@@ -840,8 +840,11 @@ export function createBookingService(deps: {
       .where('b.customer_id', '=', customerId)
       .executeTakeFirst();
     if (!row) throw errors.notFound();
-    const ctx = await deps.assets.bookingContext(row.asset_id);
-    const vehicle = await deps.users.vehicleById(row.vehicle_id);
+    const [ctx, vehicle, photo] = await Promise.all([
+      deps.assets.bookingContext(row.asset_id),
+      deps.users.vehicleById(row.vehicle_id),
+      deps.assets.coverPhoto(row.asset_id),
+    ]);
     const status = effectiveStatus(row.status as BookingStatus, row.live);
     const start = Number(row.start_ms);
     const end = Number(row.end_ms);
@@ -872,6 +875,7 @@ export function createBookingService(deps: {
         id: row.asset_id,
         title: ctx?.title ?? 'Listing',
         type: row.asset_type as 'PARKING' | 'EV_CHARGING',
+        photo,
       },
       mode: row.mode as BookingMode,
       start: new Date(start),
@@ -930,11 +934,12 @@ export function createBookingService(deps: {
       .executeTakeFirst();
     if (!row) throw errors.notFound();
     const status = effectiveStatus(row.status as BookingStatus, row.live);
-    const [ctx, vehicle, customerName, unitLabel] = await Promise.all([
+    const [ctx, vehicle, customerName, unitLabel, photo] = await Promise.all([
       deps.assets.bookingContext(row.asset_id),
       deps.users.vehicleById(row.vehicle_id),
       deps.identity.customerNameForHost(row.customer_id),
       deps.assets.unitLabel(row.unit_id),
+      deps.assets.coverPhoto(row.asset_id),
     ]);
     const end = Number(row.end_ms);
     // trust-and-safety §11: hosts see the plate during the booking; masked 30 days after it ends.
@@ -942,7 +947,7 @@ export function createBookingService(deps: {
     return {
       id: row.id,
       status,
-      listing: { id: row.asset_id, title: ctx?.title ?? 'Listing' },
+      listing: { id: row.asset_id, title: ctx?.title ?? 'Listing', photo },
       unitLabel,
       mode: row.mode as BookingMode,
       start: new Date(Number(row.start_ms)),

@@ -208,6 +208,9 @@ export const assetHostRoutes: FastifyPluginAsync<{ assets: AssetService; hosts: 
               needsReview: z.boolean(),
               ready: z.boolean(),
               missing: z.array(z.string()),
+              photo: z
+                .object({ url: z.string(), width: z.number().int(), height: z.number().int() })
+                .nullable(),
             }),
           ),
         },

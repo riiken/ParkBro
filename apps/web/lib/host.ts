@@ -26,6 +26,7 @@ export interface HostAssetSummary {
   needsReview: boolean;
   ready: boolean;
   missing: string[];
+  photo: { url: string; width: number; height: number } | null;
 }
 
 export interface ParkingDetails {
@@ -85,7 +86,7 @@ export interface HostAsset {
 export interface HostBooking {
   id: string;
   status: string;
-  listing: { id: string; title: string };
+  listing: { id: string; title: string; photo: { url: string; width: number; height: number } | null };
   unitLabel: string | null;
   mode: string;
   start: string;
@@ -177,4 +178,9 @@ export async function uploadPhoto(assetId: string, kind: string, file: File): Pr
   if (!res.ok)
     throw new Error(data?.detail ? `${data.title}. ${data.detail}` : (data?.title ?? 'Upload failed.'));
   return data as HostAsset;
+}
+
+/** "Space 1" stays as it is; a bare label such as "A12" reads "space A12". */
+export function spaceLabel(label: string): string {
+  return /^(space|bay|slot)\b/i.test(label) ? label : `space ${label}`;
 }

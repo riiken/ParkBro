@@ -42,3 +42,29 @@ describe('sample accounts (D-178)', () => {
     }
   });
 });
+
+describe('sample bookings (D-181)', () => {
+  it('have unique keys, point at sample listings and sample customers, and label every review', async () => {
+    const { SAMPLE_BOOKINGS } = await import('../../src/cli/sample-bookings.ts');
+    const { SAMPLE_CUSTOMERS } = await import('../../src/platform/config/sample-accounts.ts');
+    const keys = SAMPLE_BOOKINGS.map((b) => b.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const key of keys) expect(key).toMatch(/^sample-b\d{2}$/);
+    const titles = new Set(SAMPLE_LISTINGS.map((l) => l.title));
+    const customers = new Set<string>(SAMPLE_CUSTOMERS.map((c) => c.phone));
+    for (const b of SAMPLE_BOOKINGS) {
+      expect(titles.has(b.listing), b.listing).toBe(true);
+      expect(b.who === 'demo' || customers.has(b.who), b.who).toBe(true);
+      if (b.review) {
+        // Reviews only on finished bookings, and always marked as sample text.
+        expect(b.finishedDaysAgo).toBeGreaterThan(0);
+        for (const [rating, body] of [b.review.customer, b.review.host]) {
+          expect(rating).toBeGreaterThanOrEqual(1);
+          expect(rating).toBeLessThanOrEqual(5);
+          expect(body.startsWith('Sample review:')).toBe(true);
+          expect(findContactDetails(body)).toBeNull();
+        }
+      }
+    }
+  });
+});

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { E2E_OTP_CODE } from '../playwright.config.ts';
 import { formatDateDisplay } from '../../packages/web-kit/src/date-time.ts';
 import { istDate, suffix } from './audit-helpers.ts';
-import { adminSession, samplePhoto, uniquePhone } from './helpers.ts';
+import { adminSession, samplePhoto, uniquePhone, chooseOption } from './helpers.ts';
 
 /**
  * Functional audit: the host listing editor. Every field in every section is set to a non-default value, saved,
@@ -43,7 +43,7 @@ test('every editor field saves and survives a reload; the public listing shows t
   await page.getByLabel('Your name as customers see it').fill('Audit');
   await page.getByRole('button', { name: 'Become a host' }).click();
   await page.getByRole('link', { name: 'List a parking space' }).click();
-  await page.getByLabel('Type of property').selectOption('COMMERCIAL');
+  await chooseOption(page.getByLabel('Type of property'), 'COMMERCIAL');
   await page.getByLabel('Full address').fill('77 Audit Lane, Koramangala');
   await page.getByLabel('Area (shown publicly)').fill('kora');
   await page
@@ -58,8 +58,8 @@ test('every editor field saves and survives a reload; the public listing shows t
   // The space: every control to a non-default.
   const space = page.getByRole('region', { name: 'The space' });
   await space.getByLabel('Open', { exact: true }).check();
-  await space.getByLabel('Where').selectOption('STILT');
-  await space.getByLabel('Largest vehicle that fits').selectOption('MUV');
+  await chooseOption(space.getByLabel('Where'), 'STILT');
+  await chooseOption(space.getByLabel('Largest vehicle that fits'), 'MUV');
   await space.getByLabel('Height limit (m, optional)').fill('2.1');
   await space.getByLabel('Length (m, optional)').fill('5.2');
   for (const label of ['CCTV', 'Security guard', 'Gated', 'Well lit at night', /EV-ready socket/, /Tandem/])
@@ -71,12 +71,12 @@ test('every editor field saves and survives a reload; the public listing shows t
   await save(page, 'Spaces');
 
   // Photos: two kinds; then remove the second.
-  await page.getByLabel('Photo of').selectOption({ label: 'The space' });
+  await chooseOption(page.getByLabel('Photo of'), { label: 'The space' });
   await page
     .getByLabel('Add photo')
     .setInputFiles({ name: 'slot.png', mimeType: 'image/png', buffer: await samplePhoto(browser, 15) });
   await expect(page.getByRole('img', { name: 'slot photo' })).toBeVisible();
-  await page.getByLabel('Photo of').selectOption({ label: 'The entrance' });
+  await chooseOption(page.getByLabel('Photo of'), { label: 'The entrance' });
   await page
     .getByLabel('Add photo')
     .setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: await samplePhoto(browser, 210) });
@@ -87,6 +87,10 @@ test('every editor field saves and survives a reload; the public listing shows t
     .filter({ has: page.getByRole('img', { name: /entrance photo/i }) })
     .getByRole('button', { name: 'Remove' })
     .click();
+  // A confirmation dialog first (D-180); keep focus on the safe choice.
+  const dialog = page.getByRole('alertdialog', { name: 'Remove this photo?' });
+  await expect(dialog.getByRole('button', { name: 'Keep' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Remove photo' }).click();
   await expect(page.getByRole('img', { name: /entrance photo/i })).toHaveCount(0);
 
   // Prices: all four parking modes, with overnight hours.
@@ -122,7 +126,7 @@ test('every editor field saves and survives a reload; the public listing shows t
   await settings.getByLabel(/Longest hourly/).fill('10');
   await settings.getByLabel('Notice needed (hours)').fill('3');
   await settings.getByLabel('Gap between bookings (minutes)').fill('15');
-  await settings.getByLabel('Cancellation policy').selectOption('STRICT');
+  await chooseOption(settings.getByLabel('Cancellation policy'), 'STRICT');
   await save(page, 'Booking settings');
 
   await page.getByLabel('I confirm this is true').check();
@@ -131,8 +135,8 @@ test('every editor field saves and survives a reload; the public listing shows t
   // Reload: every value persisted.
   await page.reload();
   await expect(space.getByLabel('Open', { exact: true })).toBeChecked();
-  await expect(space.getByLabel('Where')).toHaveValue('STILT');
-  await expect(space.getByLabel('Largest vehicle that fits')).toHaveValue('MUV');
+  await expect(space.getByLabel('Where')).toHaveAttribute('data-value', 'STILT');
+  await expect(space.getByLabel('Largest vehicle that fits')).toHaveAttribute('data-value', 'MUV');
   await expect(space.getByLabel('Height limit (m, optional)')).toHaveValue('2.1');
   await expect(space.getByLabel('Length (m, optional)')).toHaveValue('5.2');
   for (const label of ['CCTV', 'Security guard', 'Gated', 'Well lit at night', /EV-ready socket/, /Tandem/])
@@ -154,7 +158,7 @@ test('every editor field saves and survives a reload; the public listing shows t
   await expect(settings.getByLabel(/Longest hourly/)).toHaveValue('10');
   await expect(settings.getByLabel('Notice needed (hours)')).toHaveValue('3');
   await expect(settings.getByLabel('Gap between bookings (minutes)')).toHaveValue('15');
-  await expect(settings.getByLabel('Cancellation policy')).toHaveValue('STRICT');
+  await expect(settings.getByLabel('Cancellation policy')).toHaveAttribute('data-value', 'STRICT');
   await expect(page.getByText('Everything is ready.')).toBeVisible();
 
   // Submit → approve → the public page shows every attribute; the private access text never appears.
@@ -210,7 +214,7 @@ test('every editor field saves and survives a reload; the public listing shows t
   await block.getByLabel('Date').fill(istDate(4));
   await block.getByLabel('From').fill('09:00');
   await block.getByLabel('Until').fill('11:00');
-  await block.getByLabel('Space').selectOption({ label: 'B2' });
+  await chooseOption(block.getByLabel('Space'), { label: 'B2' });
   await block.getByLabel('Note (only you see it)').fill('Painting');
   const saved = page.waitForResponse(
     (r) => r.url().includes('availability-exceptions') && r.request().method() === 'POST',

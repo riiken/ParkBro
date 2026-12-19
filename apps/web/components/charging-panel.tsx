@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { formatTime } from '../lib/booking';
 import { CONNECTOR_LABEL } from '../lib/format';
 import { FormError } from './field';
+import { Select } from './select';
 
 interface Session {
   status: 'NOT_STARTED' | 'CHARGING' | 'COMPLETED' | 'STOPPED_EARLY' | 'FAULTED';
@@ -146,13 +147,13 @@ export function ChargingPanel({
         <form onSubmit={onFault} noValidate aria-label="Report a charger problem">
           <div className="field">
             <label htmlFor="fault-reason">What&apos;s wrong?</label>
-            <select id="fault-reason" name="reason" defaultValue="NOT_WORKING">
+            <Select id="fault-reason" name="reason" defaultValue="NOT_WORKING">
               {Object.entries(FAULTS).map(([k, label]) => (
                 <option key={k} value={k}>
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label htmlFor="fault-note">Details (optional)</label>

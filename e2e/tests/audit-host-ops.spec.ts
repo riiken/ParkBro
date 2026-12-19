@@ -9,7 +9,7 @@ import {
   sql,
   suffix,
 } from './audit-helpers.ts';
-import { adminSession } from './helpers.ts';
+import { adminSession, chooseOption } from './helpers.ts';
 
 /**
  * Functional audit: a host's day-to-day controls. Requests (approve on Today, decline on the booking), host
@@ -186,7 +186,7 @@ test('requests, cancellations, "can\'t get in", no-shows, payouts and guard link
   // 6. Guard links: create, check by plate and by code, allow entry, access log, revoke.
   await page.goto('/host/gates');
   // Guard links are per property: pick the property where the live booking is.
-  await page.getByLabel('Property').selectOption(instant.propertyId);
+  await chooseOption(page.getByLabel('Property'), instant.propertyId);
   const newLink = page.getByRole('form', { name: 'New guard link' });
   await newLink.getByLabel('Gate name').fill(`Gate ${S}`);
   await newLink.getByRole('button', { name: 'Create guard link' }).click();
@@ -205,7 +205,7 @@ test('requests, cancellations, "can\'t get in", no-shows, payouts and guard link
   await guard.getByRole('button', { name: 'Check' }).click();
   await expect(guard.getByText(/Not valid/)).toBeVisible();
   await page.reload();
-  await page.getByLabel('Property').selectOption(instant.propertyId);
+  await chooseOption(page.getByLabel('Property'), instant.propertyId);
   await expect(
     page
       .getByRole('region', { name: 'Access log' })
@@ -217,6 +217,7 @@ test('requests, cancellations, "can\'t get in", no-shows, payouts and guard link
     .filter({ hasText: `Gate ${S}` })
     .getByRole('button', { name: 'Revoke' })
     .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke link' }).click();
   await expect(
     page
       .getByRole('listitem')

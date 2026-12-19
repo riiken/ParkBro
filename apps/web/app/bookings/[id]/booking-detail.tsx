@@ -9,6 +9,7 @@ import { BookingReview } from '../../../components/booking-review';
 import { ChargingPanel } from '../../../components/charging-panel';
 import { GetIn, type Issue } from '../../../components/get-in';
 import { PayPanel } from '../../../components/pay-panel';
+import { useConfirm } from '../../../components/confirm-dialog';
 import { FormError } from '../../../components/field';
 import { STATUS_LABEL, formatRupees, formatTime, formatWhen, type BookingView } from '../../../lib/booking';
 import { MODE_LABEL } from '../../../lib/format';
@@ -19,7 +20,7 @@ export function BookingDetail({ id }: { id: string }) {
   const [booking, setBooking] = useState<BookingView | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -47,7 +48,6 @@ export function BookingDetail({ id }: { id: string }) {
           body: {},
         }),
       );
-      setConfirmingCancel(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.userMessage : 'Could not cancel.');
     } finally {
@@ -208,31 +208,29 @@ export function BookingDetail({ id }: { id: string }) {
         </p>
       ) : null}
       {b.cancellation.cancellable ? (
-        confirmingCancel ? (
-          <div className="notice" role="alertdialog" aria-labelledby="cancel-q">
-            <p id="cancel-q">
-              Cancel this booking?{' '}
-              {refund !== null && refund > 0
-                ? `You'll be refunded ${formatRupees(refund)}.`
-                : b.status === 'CONFIRMED'
-                  ? 'No refund applies now.'
-                  : 'Nothing has been charged.'}
-            </p>
-            <div className="row-start">
-              <button type="button" disabled={busy} onClick={() => void cancel()}>
-                {busy ? 'Cancelling…' : 'Yes, cancel'}
-              </button>
-              <button type="button" className="link" onClick={() => setConfirmingCancel(false)}>
-                Keep booking
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="secondary" onClick={() => setConfirmingCancel(true)}>
-            Cancel booking
-          </button>
-        )
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Cancel this booking?',
+              body:
+                refund !== null && refund > 0
+                  ? `You'll be refunded ${formatRupees(refund)}.`
+                  : b.status === 'CONFIRMED'
+                    ? 'No refund applies now.'
+                    : 'Nothing has been charged.',
+              confirmLabel: 'Yes, cancel',
+              cancelLabel: 'Keep booking',
+            });
+            if (ok) void cancel();
+          }}
+        >
+          {busy ? 'Cancelling…' : 'Cancel booking'}
+        </button>
       ) : null}
+      {confirmDialog}
     </div>
   );
 }

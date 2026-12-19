@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { FormError } from './field';
+import { Select } from './select';
 
 export const DISPUTE_CATEGORY: Record<string, string> = {
   UNAVAILABLE_ASSET: 'The space wasn’t available',
@@ -87,13 +88,13 @@ export function BookingDisputes({ bookingId }: { bookingId: string }) {
         <form onSubmit={submit} noValidate aria-label="Open a dispute">
           <div className="field">
             <label htmlFor="d-category">What happened?</label>
-            <select id="d-category" name="category" defaultValue="INCORRECT_LISTING">
+            <Select id="d-category" name="category" defaultValue="INCORRECT_LISTING">
               {Object.entries(DISPUTE_CATEGORY).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label htmlFor="d-description">Describe it</label>
@@ -101,13 +102,13 @@ export function BookingDisputes({ bookingId }: { bookingId: string }) {
           </div>
           <div className="field">
             <label htmlFor="d-outcome">What would put it right?</label>
-            <select id="d-outcome" name="outcome" defaultValue="REFUND">
+            <Select id="d-outcome" name="outcome" defaultValue="REFUND">
               <option value="REFUND">A refund</option>
               <option value="PARTIAL_REFUND">A partial refund</option>
               <option value="COMPENSATION">Compensation for damage</option>
               <option value="REVIEW_ONLY">Just look into it</option>
               <option value="OTHER">Something else</option>
-            </select>
+            </Select>
           </div>
           <p className="small muted">
             Our team reviews every dispute. You can add photos on the next screen. Damage and safety cases go

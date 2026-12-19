@@ -6,6 +6,8 @@ import { FormError } from '../../../components/field';
 import { HostGate } from '../../../components/host-gate';
 import { formatDate, formatTime } from '../../../lib/booking';
 import type { HostProperty } from '../../../lib/host';
+import { Select } from '../../../components/select';
+import { useConfirm } from '../../../components/confirm-dialog';
 
 interface Gate {
   id: string;
@@ -46,6 +48,7 @@ function Gates() {
   const [log, setLog] = useState<LogEntry[]>([]);
   const [newLink, setNewLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   useEffect(() => {
     apiRequest<HostProperty[]>('/api/v1/host/properties')
@@ -104,20 +107,21 @@ function Gates() {
   return (
     <div>
       <h1>Gates and access log</h1>
+      {confirmDialog}
       {properties.length > 1 ? (
         <div className="field">
           <label htmlFor="prop">Property</label>
-          <select
+          <Select
             id="prop"
             value={propertyId}
-            onChange={(e) => (setPropertyId(e.target.value), setNewLink(null))}
+            onValueChange={(value) => (setPropertyId(value), setNewLink(null))}
           >
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.address}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       ) : null}
       <section className="section" aria-labelledby="gates-h">
@@ -142,7 +146,18 @@ function Gates() {
                 </span>
               </span>
               {g.status === 'ACTIVE' ? (
-                <button type="button" className="link" onClick={() => void revoke(g.id)}>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `Revoke ${g.label}?`,
+                      body: 'The link stops working straight away, so a guard using it can no longer check bookings. You can make a new link.',
+                      confirmLabel: 'Revoke link',
+                    });
+                    if (ok) void revoke(g.id);
+                  }}
+                >
                   Revoke
                 </button>
               ) : null}

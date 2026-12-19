@@ -9,6 +9,7 @@ import { MapView } from '../../components/map-view';
 import { CONNECTOR_LABEL, MODE_LABEL, VEHICLE_LABEL, formatDistance, formatPrice } from '../../lib/format';
 import { todayLocal } from '../../lib/booking';
 import { DateInput, TimeInput } from '../../components/date-time-input';
+import { Select } from '../../components/select';
 
 interface Place {
   name: string;
@@ -424,14 +425,14 @@ export function SearchView() {
             {type === 'PARKING' ? (
               <div className="field">
                 <label htmlFor="mode">Booking type</label>
-                <select id="mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+                <Select id="mode" value={mode} onValueChange={(value) => setMode(value)}>
                   <option value="">Any</option>
                   {PARKING_MODES.map((m) => (
                     <option key={m} value={m}>
                       {MODE_LABEL[m]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : null}
             <div className="field">
@@ -472,10 +473,10 @@ export function SearchView() {
                 ))}
                 <div className="field">
                   <label htmlFor="vehicle">My vehicle</label>
-                  <select
+                  <Select
                     id="vehicle"
                     value={filters.vehicleClass}
-                    onChange={(e) => setFilters({ ...filters, vehicleClass: e.target.value })}
+                    onValueChange={(value) => setFilters({ ...filters, vehicleClass: value })}
                   >
                     <option value="">Any size</option>
                     {Object.entries(VEHICLE_LABEL).map(([value, label]) => (
@@ -483,7 +484,7 @@ export function SearchView() {
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             ) : (
@@ -493,10 +494,10 @@ export function SearchView() {
                   {fitsVehicle && filters.connector ? (
                     <p className="hint">Showing chargers that fit {fitsVehicle}.</p>
                   ) : null}
-                  <select
+                  <Select
                     id="connector"
                     value={filters.connector}
-                    onChange={(e) => setFilters({ ...filters, connector: e.target.value })}
+                    onValueChange={(value) => setFilters({ ...filters, connector: value })}
                   >
                     <option value="">Any</option>
                     {Object.entries(CONNECTOR_LABEL).map(([value, label]) => (
@@ -504,15 +505,15 @@ export function SearchView() {
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div className="field">
                   <label htmlFor="current">Charging</label>
-                  <select id="current" value={currentType} onChange={(e) => setCurrentType(e.target.value)}>
+                  <Select id="current" value={currentType} onValueChange={(value) => setCurrentType(value)}>
                     <option value="">AC or DC</option>
                     <option value="AC">AC (slower)</option>
                     <option value="DC">DC (fast)</option>
-                  </select>
+                  </Select>
                 </div>
                 <div className="field">
                   <label htmlFor="power">Minimum power (kW)</label>
@@ -538,16 +539,16 @@ export function SearchView() {
             </div>
             <div className="field">
               <label htmlFor="sort">Sort by</label>
-              <select
+              <Select
                 id="sort"
                 value={sort}
-                onChange={(e) => setSort(e.target.value as 'distance' | 'price')}
+                onValueChange={(value) => setSort(value as 'distance' | 'price')}
               >
                 <option value="distance">Nearest</option>
                 <option value="price" disabled={type === 'PARKING' && !mode}>
                   Lowest price{type === 'PARKING' && !mode ? ' (choose a booking type)' : ''}
                 </option>
-              </select>
+              </Select>
             </div>
           </details>
 

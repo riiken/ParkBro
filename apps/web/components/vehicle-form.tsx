@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from '@parkbro/web-kit';
 import { useId, useState, type FormEvent } from 'react';
 import { CONNECTOR_LABEL, VEHICLE_LABEL } from '../lib/format';
 import { FormError } from './field';
+import { Select } from './select';
 
 export interface Vehicle {
   id: string;
@@ -79,13 +80,13 @@ export function VehicleForm({
       </div>
       <div className="field">
         <label htmlFor={`${id}-class`}>Vehicle type</label>
-        <select id={`${id}-class`} name="vehicleClass" defaultValue="HATCHBACK">
+        <Select id={`${id}-class`} name="vehicleClass" defaultValue="HATCHBACK">
           {Object.entries(VEHICLE_LABEL).map(([v, label]) => (
             <option key={v} value={v}>
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div className="field">
         <label htmlFor={`${id}-nickname`}>Nickname (optional)</label>

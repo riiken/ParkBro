@@ -13,6 +13,7 @@ import {
   type PlanView,
 } from '../lib/booking';
 import { FormError } from './field';
+import { useConfirm } from './confirm-dialog';
 
 /**
  * Monthly plan (C-15 customer, H-11 host): periods, next renewal, notice. Notice ends the plan at a period
@@ -24,7 +25,7 @@ export function PlanDetail({ id, as }: { id: string; as: 'CUSTOMER' | 'HOST' }) 
   const [plan, setPlan] = useState<PlanView | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -49,7 +50,6 @@ export function PlanDetail({ id, as }: { id: string; as: 'CUSTOMER' | 'HOST' }) 
       setPlan(
         await apiRequest<PlanView>(`${base}/${encodeURIComponent(id)}/notice`, { method: 'POST', body: {} }),
       );
-      setConfirming(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.userMessage : 'Could not give notice.');
     } finally {
@@ -163,28 +163,24 @@ export function PlanDetail({ id, as }: { id: string; as: 'CUSTOMER' | 'HOST' }) 
 
       <FormError message={error} />
       {p.status === 'ACTIVE' || p.status === 'PAST_DUE' ? (
-        confirming ? (
-          <div className="notice" role="alertdialog" aria-labelledby="notice-q">
-            <p id="notice-q">
-              Give notice? The plan ends at the end of the first monthly period at least {p.noticeDays} days
-              from now. Any later month already reserved is released
-              {as === 'CUSTOMER' ? ' and refunded if paid' : ' and refunded in full'}.
-            </p>
-            <div className="row-start">
-              <button type="button" disabled={busy} onClick={() => void giveNotice()}>
-                {busy ? 'Sending…' : 'Yes, give notice'}
-              </button>
-              <button type="button" className="link" onClick={() => setConfirming(false)}>
-                Keep plan
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="secondary" onClick={() => setConfirming(true)}>
-            Give notice
-          </button>
-        )
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Give notice on this plan?',
+              body: `The plan ends at the end of the first monthly period at least ${p.noticeDays} days from now. Any later month already reserved is released${as === 'CUSTOMER' ? ' and refunded if paid' : ' and refunded in full'}.`,
+              confirmLabel: 'Yes, give notice',
+              cancelLabel: 'Keep plan',
+            });
+            if (ok) void giveNotice();
+          }}
+        >
+          {busy ? 'Sending…' : 'Give notice'}
+        </button>
       ) : null}
+      {confirmDialog}
     </div>
   );
 }

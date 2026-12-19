@@ -7,6 +7,7 @@ import { FormError } from '../../../../../components/field';
 import { HostGate } from '../../../../../components/host-gate';
 import { addDays, formatTime, localToIso, todayLocal } from '../../../../../lib/booking';
 import { DateInput, TimeInput } from '../../../../../components/date-time-input';
+import { Select } from '../../../../../components/select';
 
 interface Calendar {
   timezone: string;
@@ -203,14 +204,14 @@ function Cal({ id, canWrite }: { id: string; canWrite: boolean }) {
           {cal.units.length > 1 ? (
             <div className="field">
               <label htmlFor="b-unit">Space</label>
-              <select id="b-unit" name="unitId" defaultValue="">
+              <Select id="b-unit" name="unitId" defaultValue="">
                 <option value="">All spaces</option>
                 {cal.units.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           ) : null}
           <div className="field">

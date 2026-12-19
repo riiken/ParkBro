@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { apiEnv } from '../playwright.config.ts';
-import { adminSession, samplePhoto, seedPublishedParking, signUpInUi } from './helpers.ts';
+import { adminSession, samplePhoto, seedPublishedParking, signUpInUi, chooseOption } from './helpers.ts';
 
 const L = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 const pick = () => L[Math.floor(Math.random() * L.length)];
@@ -56,16 +56,16 @@ test('after a completed booking the customer reviews it and opens a dispute with
   await expect(page.getByText('Completed', { exact: true })).toBeVisible();
 
   const review = page.getByRole('form', { name: 'Leave a review' });
-  await review.getByLabel('How was the space?').selectOption('4');
-  await review.getByLabel('Getting in (optional)').selectOption('5');
+  await chooseOption(review.getByLabel('How was the space?'), '4');
+  await chooseOption(review.getByLabel('Getting in (optional)'), '5');
   await review.getByLabel('Comment (optional, public)').fill('Easy access, a bit tight for an SUV.');
   await review.getByRole('button', { name: 'Submit review' }).click();
   await expect(page.getByText(/You rated ★★★★☆ · hidden until both reviews are in/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Report a problem with this booking' }).click();
-  await page.getByLabel('What happened?').selectOption('INCORRECT_LISTING');
+  await chooseOption(page.getByLabel('What happened?'), 'INCORRECT_LISTING');
   await page.getByLabel('Describe it').fill('The listing said covered but the bay was open.');
-  await page.getByLabel('What would put it right?').selectOption('PARTIAL_REFUND');
+  await chooseOption(page.getByLabel('What would put it right?'), 'PARTIAL_REFUND');
   await page.getByRole('button', { name: 'Open dispute' }).click();
   await expect(page).toHaveURL(/\/disputes\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: 'The listing was wrong' })).toBeVisible();

@@ -17,6 +17,8 @@ import {
   type HostAsset,
 } from '../../../../lib/host';
 import { TimeInput } from '../../../../components/date-time-input';
+import { Select } from '../../../../components/select';
+import { useConfirm } from '../../../../components/confirm-dialog';
 
 const PARKING_MODES = [
   { mode: 'HOURLY', unit: 'PER_HOUR', label: 'Per hour' },
@@ -237,23 +239,23 @@ function DetailsSection({ asset, onSaved, disabled }: SectionProps) {
         </fieldset>
         <div className="field">
           <label htmlFor="level">Where</label>
-          <select id="level" name="level" defaultValue={d?.level ?? 'GROUND'}>
+          <Select id="level" name="level" defaultValue={d?.level ?? 'GROUND'}>
             {Object.entries(LEVEL_LABEL).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="field">
           <label htmlFor="maxVehicleClass">Largest vehicle that fits</label>
-          <select id="maxVehicleClass" name="maxVehicleClass" defaultValue={d?.maxVehicleClass ?? 'SEDAN'}>
+          <Select id="maxVehicleClass" name="maxVehicleClass" defaultValue={d?.maxVehicleClass ?? 'SEDAN'}>
             {Object.entries(VEHICLE_LABEL).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="row">
           <div className="field">
@@ -343,10 +345,10 @@ function ChargerSection({ asset, onSaved, disabled }: SectionProps) {
         <div className="row">
           <div className="field">
             <label htmlFor="currentType">Current</label>
-            <select id="currentType" name="currentType" defaultValue={c?.currentType ?? 'AC'}>
+            <Select id="currentType" name="currentType" defaultValue={c?.currentType ?? 'AC'}>
               <option value="AC">AC</option>
               <option value="DC">DC (fast charger)</option>
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label htmlFor="powerKw">Rated power (kW)</label>
@@ -363,11 +365,11 @@ function ChargerSection({ asset, onSaved, disabled }: SectionProps) {
         </div>
         <div className="field">
           <label htmlFor="connectionType">Electricity connection</label>
-          <select id="connectionType" name="connectionType" defaultValue={c?.connectionType ?? 'EV_METERED'}>
+          <Select id="connectionType" name="connectionType" defaultValue={c?.connectionType ?? 'EV_METERED'}>
             <option value="EV_METERED">Separate EV meter</option>
             <option value="DOMESTIC">Home connection</option>
             <option value="COMMERCIAL">Commercial connection</option>
-          </select>
+          </Select>
         </div>
         <label className="check">
           <input type="checkbox" name="cableProvided" defaultChecked={c?.cableProvided ?? true} /> Cable
@@ -423,6 +425,7 @@ function SpacesSection({ asset, onSaved, disabled }: SectionProps) {
 function PhotosSection({ asset, onSaved, disabled }: SectionProps) {
   const s = useSave(onSaved);
   const [kind, setKind] = useState('SLOT');
+  const [confirm, confirmDialog] = useConfirm();
   function onFile(file: File | undefined) {
     if (!file) return;
     void s.run(() => uploadPhoto(asset.id, kind, file));
@@ -435,6 +438,7 @@ function PhotosSection({ asset, onSaved, disabled }: SectionProps) {
   }
   return (
     <Section title="Photos" id="photos">
+      {confirmDialog}
       <p className="hint">
         A clear photo of the space is required; add the entrance too. Location data in photos is removed.
       </p>
@@ -460,7 +464,18 @@ function PhotosSection({ asset, onSaved, disabled }: SectionProps) {
               {m.moderationStatus === 'REJECTED' ? ' · rejected' : ''}
             </span>{' '}
             {disabled ? null : (
-              <button type="button" className="link" onClick={() => remove(m.id)}>
+              <button
+                type="button"
+                className="link"
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'Remove this photo?',
+                    body: 'You can upload it again later.',
+                    confirmLabel: 'Remove photo',
+                  });
+                  if (ok) remove(m.id);
+                }}
+              >
                 Remove
               </button>
             )}
@@ -471,14 +486,14 @@ function PhotosSection({ asset, onSaved, disabled }: SectionProps) {
         <div className="row-start">
           <div className="field">
             <label htmlFor="photo-kind">Photo of</label>
-            <select id="photo-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <Select id="photo-kind" value={kind} onValueChange={(value) => setKind(value)}>
               <option value="SLOT">The space</option>
               {asset.type === 'EV_CHARGING' ? (
                 <option value="CHARGER">The charger (with nameplate)</option>
               ) : null}
               <option value="ENTRANCE">The entrance</option>
               <option value="OTHER">Something else</option>
-            </select>
+            </Select>
           </div>
           <div className="field">
             <label htmlFor="photo-file">Add photo</label>
@@ -539,10 +554,10 @@ function ChargingPrice({ asset, onSaved, disabled }: SectionProps) {
           </div>
           <div className="field">
             <label htmlFor="unit">Charged</label>
-            <select id="unit" name="unit" defaultValue={rate?.unit ?? 'PER_HOUR'}>
+            <Select id="unit" name="unit" defaultValue={rate?.unit ?? 'PER_HOUR'}>
               <option value="PER_HOUR">Per hour</option>
               <option value="PER_SESSION">Per session</option>
-            </select>
+            </Select>
           </div>
         </div>
         <p className="hint">
@@ -859,11 +874,11 @@ function SettingsSection({ asset, onSaved, disabled }: SectionProps) {
         </div>
         <div className="field">
           <label htmlFor="cancellationPolicy">Cancellation policy</label>
-          <select id="cancellationPolicy" name="cancellationPolicy" defaultValue={asset.cancellationPolicy}>
+          <Select id="cancellationPolicy" name="cancellationPolicy" defaultValue={asset.cancellationPolicy}>
             <option value="FLEXIBLE">Flexible: full refund up to 1 hour before, then 50%</option>
             <option value="MODERATE">Moderate: full refund up to 24 hours before, then 50%</option>
             <option value="STRICT">Strict: full refund up to 7 days before, 50% up to 24 hours</option>
-          </select>
+          </Select>
           <p className="hint">Changes apply to new bookings only.</p>
         </div>
         <SaveRow {...s} disabled={disabled} />
@@ -913,12 +928,14 @@ function AttestationSection({
 
 function Lifecycle({ asset, onSaved, disabled }: SectionProps) {
   const s = useSave(onSaved);
+  const [confirm, confirmDialog] = useConfirm();
   const act = (path: string) =>
     s.run(() =>
       apiRequest<HostAsset>(`/api/v1/host/assets/${asset.id}/${path}`, { method: 'POST', body: {} }),
     );
   return (
     <Section title="Publishing" id="publish">
+      {confirmDialog}
       <FormError message={s.error} />
       <div className="row-start">
         {asset.status === 'DRAFT' || (asset.status === 'PAUSED' && asset.needsReview) ? (
@@ -950,7 +967,14 @@ function Lifecycle({ asset, onSaved, disabled }: SectionProps) {
             type="button"
             className="link"
             disabled={disabled || s.busy}
-            onClick={() => void act('archive')}
+            onClick={async () => {
+              const ok = await confirm({
+                title: 'Archive this listing?',
+                body: "This can't be undone: an archived listing can't be edited, published or booked again.",
+                confirmLabel: 'Archive listing',
+              });
+              if (ok) void act('archive');
+            }}
           >
             Archive
           </button>

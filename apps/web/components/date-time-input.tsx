@@ -16,16 +16,9 @@ import {
   toIsoDate,
   WEEKDAY_HEADERS,
 } from '@parkbro/web-kit';
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
-} from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { todayLocal } from '../lib/booking';
+import { isSheet, useKeepInView, useOutsidePress } from './popover';
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon } from './icons';
 
 /**
@@ -63,32 +56,6 @@ function useValue({ value, defaultValue, onValueChange }: ValueProps) {
     onValueChange?.(next);
   };
   return [current, commit] as const;
-}
-
-/** Close on a pointer press outside the picker. */
-function useOutsidePress(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const onPress = (event: PointerEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) close();
-    };
-    document.addEventListener('pointerdown', onPress);
-    return () => document.removeEventListener('pointerdown', onPress);
-  }, [open, ref, close]);
-}
-
-const isSheet = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches;
-
-/** Desktop dropdowns stay inside the viewport horizontally (phones use the bottom sheet instead). */
-function useKeepInView(open: boolean, ref: RefObject<HTMLElement | null>) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!open || !el) return;
-    el.style.removeProperty('--picker-shift');
-    if (isSheet()) return;
-    const overflow = el.getBoundingClientRect().right - (window.innerWidth - 8);
-    if (overflow > 0) el.style.setProperty('--picker-shift', `${-Math.ceil(overflow)}px`);
-  }, [open, ref]);
 }
 
 /* ------------------------------------------------------------------ date */

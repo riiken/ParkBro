@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Field, FormError } from '../../components/field';
 import { VehicleForm, type Vehicle } from '../../components/vehicle-form';
 import { CONNECTOR_LABEL, VEHICLE_LABEL } from '../../lib/format';
+import { Select } from '../../components/select';
+import { useConfirm } from '../../components/confirm-dialog';
 
 interface Profile {
   id: string;
@@ -132,13 +134,13 @@ export function AccountView() {
         />
         <div className="field">
           <label htmlFor="locale">Language</label>
-          <select id="locale" name="locale" defaultValue={profile.locale}>
+          <Select id="locale" name="locale" defaultValue={profile.locale}>
             {Object.entries(LANGUAGES).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <FormError message={error} />
         {saved ? (
@@ -352,7 +354,7 @@ function YourData() {
 function Vehicles() {
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [adding, setAdding] = useState(false);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     apiRequest<Vehicle[]>('/api/v1/me/vehicles')
@@ -365,7 +367,6 @@ function Vehicles() {
     setError(null);
     try {
       await apiRequest(`/api/v1/me/vehicles/${id}`, { method: 'DELETE' });
-      setConfirming(null);
       load();
     } catch (e) {
       setError(e instanceof ApiError ? e.userMessage : 'Could not remove the vehicle.');
@@ -376,6 +377,7 @@ function Vehicles() {
   return (
     <section aria-labelledby="vehicles-heading">
       <h2 id="vehicles-heading">Your vehicles</h2>
+      {confirmDialog}
       {vehicles.length === 0 ? <p className="muted">No vehicles yet. Add one to book.</p> : null}
       {vehicles.length > 0 ? (
         <ul className="list">
@@ -390,20 +392,21 @@ function Vehicles() {
                   {v.isEv ? ` · EV · ${v.connectors.map((c) => CONNECTOR_LABEL[c] ?? c).join(', ')}` : ''}
                 </span>
               </span>
-              {confirming === v.id ? (
-                <span className="row-start">
-                  <button type="button" className="danger" onClick={() => void remove(v.id)}>
-                    Remove {v.plate}
-                  </button>
-                  <button type="button" className="link" onClick={() => setConfirming(null)}>
-                    Keep
-                  </button>
-                </span>
-              ) : (
-                <button type="button" className="link" onClick={() => setConfirming(v.id)}>
-                  Remove
-                </button>
-              )}
+              <button
+                type="button"
+                className="link"
+                aria-label={`Remove ${v.plate}`}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: `Remove ${v.plate}?`,
+                    body: 'You can add it again later.',
+                    confirmLabel: 'Remove vehicle',
+                  });
+                  if (ok) void remove(v.id);
+                }}
+              >
+                Remove
+              </button>
             </li>
           ))}
         </ul>

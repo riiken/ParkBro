@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { E2E_OTP_CODE } from '../playwright.config.ts';
 import { ist, istDate, nowWindow, seedListing, signInUi, sql, suffix } from './audit-helpers.ts';
-import { adminSession, registerUser, samplePhoto } from './helpers.ts';
+import { adminSession, registerUser, samplePhoto, chooseOption } from './helpers.ts';
 
 /**
  * Functional audit: the rest of the customer side. Account settings (notification channels persist, signed-in
@@ -145,8 +145,8 @@ test('booking life: inbox, review with every dimension, dispute with message and
   );
   await page.goto(`/bookings/${done.id}`);
   const review = page.getByRole('form', { name: 'Leave a review' });
-  await review.getByLabel('How was the space?').selectOption('4');
-  for (const sel of await review.locator('select[id^="dim-"]').all()) await sel.selectOption('5');
+  await chooseOption(review.getByLabel('How was the space?'), '4');
+  for (const sel of await review.locator('[role="combobox"][id^="dim-"]').all()) await chooseOption(sel, '5');
   await review.getByLabel('Comment (optional, public)').fill(`Easy entry, clean bay ${S}`);
   await review.getByRole('button', { name: 'Submit review' }).click();
   await expect(page.getByText(/You rated ★★★★☆/)).toBeVisible();
@@ -166,9 +166,9 @@ test('booking life: inbox, review with every dimension, dispute with message and
   await page.goto(`/bookings/${done.id}`);
   await page.getByRole('button', { name: 'Report a problem with this booking' }).click();
   const dispute = page.getByRole('form', { name: 'Open a dispute' });
-  await dispute.getByLabel('What happened?').selectOption('INCORRECT_LISTING');
+  await chooseOption(dispute.getByLabel('What happened?'), 'INCORRECT_LISTING');
   await dispute.getByLabel('Describe it').fill('The bay was much narrower than the photos showed.');
-  await dispute.getByLabel('What would put it right?').selectOption('PARTIAL_REFUND');
+  await chooseOption(dispute.getByLabel('What would put it right?'), 'PARTIAL_REFUND');
   await dispute.getByRole('button', { name: 'Open dispute' }).click();
   await expect(page).toHaveURL(/\/disputes\/[0-9a-f-]{36}/);
   await page.getByLabel('Add a message').fill('Photo attached of the bay width.');
@@ -252,8 +252,8 @@ test('booking life: inbox, review with every dimension, dispute with message and
   await expect(page.getByRole('button', { name: 'Stop charging' })).toBeVisible();
   await page.getByRole('button', { name: 'Charger not working?' }).click();
   const fault = page.getByRole('form', { name: 'Report a charger problem' });
-  await fault.getByLabel("What's wrong?").selectOption({ index: 1 });
-  const reason = (await fault.getByLabel("What's wrong?").locator('option:checked').textContent()) ?? '';
+  await chooseOption(fault.getByLabel("What's wrong?"), { index: 1 });
+  const reason = (await fault.getByLabel("What's wrong?").locator('.select-value').textContent()) ?? '';
   await fault.getByLabel('Details (optional)').fill('Stops after a minute');
   await fault.getByRole('button', { name: 'Report problem' }).click();
   await expect(

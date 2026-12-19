@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from '@parkbro/web-kit';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { formatTime } from '../lib/booking';
 import { FormError } from './field';
+import { Select } from './select';
 
 interface Access {
   status: 'ISSUED' | 'ACTIVE' | 'USED' | 'EXPIRED' | 'REVOKED';
@@ -188,13 +189,13 @@ export function GetIn({
           <form onSubmit={onReport} noValidate aria-label="Report a problem getting in">
             <div className="field">
               <label htmlFor="issue-kind">What&apos;s wrong?</label>
-              <select id="issue-kind" name="kind" defaultValue="ACCESS_DENIED">
+              <Select id="issue-kind" name="kind" defaultValue="ACCESS_DENIED">
                 {Object.entries(ISSUE_LABEL).map(([k, label]) => (
                   <option key={k} value={k}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="field">
               <label htmlFor="issue-note">Details (optional)</label>

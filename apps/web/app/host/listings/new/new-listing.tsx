@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Field, FormError } from '../../../../components/field';
 import { HostGate } from '../../../../components/host-gate';
 import type { HostAsset, HostProperty } from '../../../../lib/host';
+import { Select } from '../../../../components/select';
 
 interface Prediction {
   placeId: string;
@@ -197,14 +198,14 @@ function Create() {
       {properties.length > 0 ? (
         <div className="field">
           <label htmlFor="property">Property</label>
-          <select id="property" value={propertyId} onChange={(e) => setPropertyId(e.target.value)}>
+          <Select id="property" value={propertyId} onValueChange={(value) => setPropertyId(value)}>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.displayName ?? p.address} ({KIND_LABEL[p.kind] ?? p.kind})
               </option>
             ))}
             <option value="new">A new property…</option>
-          </select>
+          </Select>
         </div>
       ) : null}
 
@@ -212,13 +213,13 @@ function Create() {
         <>
           <div className="field">
             <label htmlFor="kind">Type of property</label>
-            <select id="kind" name="kind" defaultValue="INDEPENDENT_HOUSE">
+            <Select id="kind" name="kind" defaultValue="INDEPENDENT_HOUSE">
               {['INDEPENDENT_HOUSE', 'COMMERCIAL', 'OFFICE', 'OTHER'].map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
                 </option>
               ))}
-            </select>
+            </Select>
             <p className="hint">
               Live in an apartment society? Ask us to onboard your society; residents list there with the
               committee&apos;s consent.

@@ -1,3 +1,4 @@
+import { chooseOption } from './helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_OTP_CODE } from '../playwright.config.ts';
 
@@ -61,12 +62,12 @@ test('a new customer signs up, manages their account and signs out', async ({ pa
 
   // Profile update persists across reloads.
   await page.getByLabel('Your name').fill('Priya S');
-  await page.getByLabel('Language').selectOption('hi');
+  await chooseOption(page.getByLabel('Language'), 'hi');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved.');
   await page.reload();
   await expect(page.getByLabel('Your name')).toHaveValue('Priya S');
-  await expect(page.getByLabel('Language')).toHaveValue('hi');
+  await expect(page.getByLabel('Language')).toHaveAttribute('data-value', 'hi');
 
   // Data rights (DPDP): a copy of my data, with a reply-by date.
   await page.getByRole('button', { name: 'A copy of my data' }).click();

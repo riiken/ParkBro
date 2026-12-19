@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { E2E_OTP_CODE } from '../playwright.config.ts';
-import { adminSession, samplePhoto, seedPublishedParking, uniquePhone } from './helpers.ts';
+import { adminSession, samplePhoto, seedPublishedParking, uniquePhone, chooseOption } from './helpers.ts';
 
 const SECRET_ADDRESS = '9 Quiet Lane Hidden';
 const L = 'ABCDEFGHJKLMNPRSTUVWXYZ';
@@ -52,7 +52,7 @@ test('a customer signs in from a listing, adds a vehicle, reserves a space and c
 
   // First booking: add the vehicle inline.
   await page.getByLabel('Registration number').fill(plate);
-  await page.getByLabel('Vehicle type').selectOption('SEDAN');
+  await chooseOption(page.getByLabel('Vehicle type'), 'SEDAN');
   await page.getByRole('button', { name: 'Save vehicle' }).click();
 
   const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
@@ -128,7 +128,7 @@ test('a customer requests a monthly spot from the listing and sees it under mont
   await page.getByRole('button', { name: 'Save vehicle' }).click();
 
   // The search window carries into the listing (mode preselected).
-  await expect(page.getByLabel('Booking type')).toHaveValue('MONTHLY');
+  await expect(page.getByLabel('Booking type')).toHaveAttribute('data-value', 'MONTHLY');
   const start = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(
     new Date(Date.now() + 3 * 86_400_000),
   );

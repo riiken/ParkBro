@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { seedListing, suffix } from './audit-helpers.ts';
-import { adminSession } from './helpers.ts';
+import { adminSession, chooseOption } from './helpers.ts';
 
 /**
  * Functional audit: search (every filter, dropdown, sort and toggle must change the results correctly).
@@ -129,26 +129,26 @@ test('parking: type, every checkbox, vehicle size, booking type, max price and s
   await page.getByLabel('CCTV', { exact: true }).uncheck();
 
   // Vehicle size: a space fits that size or smaller cars.
-  await page.getByLabel('My vehicle').selectOption('SUV');
+  await chooseOption(page.getByLabel('My vehicle'), 'SUV');
   expect(await results(page)).toEqual([T.covered]);
-  await page.getByLabel('My vehicle').selectOption('SEDAN');
+  await chooseOption(page.getByLabel('My vehicle'), 'SEDAN');
   expect((await results(page)).sort()).toEqual([T.covered, T.overnight].sort());
-  await page.getByLabel('My vehicle').selectOption('');
+  await chooseOption(page.getByLabel('My vehicle'), '');
 
   // Booking type.
-  await page.getByLabel('Booking type').selectOption('MONTHLY');
+  await chooseOption(page.getByLabel('Booking type'), 'MONTHLY');
   expect(await results(page)).toEqual([T.open]);
-  await page.getByLabel('Booking type').selectOption('OVERNIGHT');
+  await chooseOption(page.getByLabel('Booking type'), 'OVERNIGHT');
   expect(await results(page)).toEqual([T.overnight]);
-  await page.getByLabel('Booking type').selectOption('DAILY');
+  await chooseOption(page.getByLabel('Booking type'), 'DAILY');
   expect(await results(page)).toEqual([T.covered]);
-  await page.getByLabel('Booking type').selectOption('HOURLY');
+  await chooseOption(page.getByLabel('Booking type'), 'HOURLY');
   expect((await results(page)).sort()).toEqual([T.covered, T.open].sort());
 
   // Sort by price (hourly): ₹25 before ₹40. Nearest first is the default.
-  await page.getByLabel('Sort by').selectOption('price');
+  await chooseOption(page.getByLabel('Sort by'), 'price');
   expect(await results(page)).toEqual([T.open, T.covered]);
-  await page.getByLabel('Sort by').selectOption('distance');
+  await chooseOption(page.getByLabel('Sort by'), 'distance');
 
   // Max price ₹30/hour: only the ₹25 space.
   await page.getByLabel(/Max price/).fill('30');
@@ -162,16 +162,16 @@ test('EV: connector, AC/DC, minimum power; results never mix parking and chargin
   await page.getByRole('radio', { name: 'EV charging' }).check();
   expect((await results(page)).sort()).toEqual([T.dc, T.ac].sort());
   await filters(page);
-  await page.getByLabel('Connector').selectOption('CCS2');
+  await chooseOption(page.getByLabel('Connector'), 'CCS2');
   expect(await results(page)).toEqual([T.dc]);
-  await page.getByLabel('Connector').selectOption('TYPE2');
+  await chooseOption(page.getByLabel('Connector'), 'TYPE2');
   expect(await results(page)).toEqual([T.ac]);
-  await page.getByLabel('Connector').selectOption('');
-  await page.getByLabel('Charging', { exact: true }).selectOption('DC');
+  await chooseOption(page.getByLabel('Connector'), '');
+  await chooseOption(page.getByLabel('Charging', { exact: true }), 'DC');
   expect(await results(page)).toEqual([T.dc]);
-  await page.getByLabel('Charging', { exact: true }).selectOption('AC');
+  await chooseOption(page.getByLabel('Charging', { exact: true }), 'AC');
   expect(await results(page)).toEqual([T.ac]);
-  await page.getByLabel('Charging', { exact: true }).selectOption('');
+  await chooseOption(page.getByLabel('Charging', { exact: true }), '');
   await page.getByLabel('Minimum power (kW)').fill('20');
   expect(await results(page)).toEqual([T.dc]);
   await page.getByLabel('Minimum power (kW)').fill('');
@@ -188,7 +188,7 @@ test('a date and time window checks real availability, and the window carries to
   await page.getByLabel('Date (optional)').fill(day);
   await page.getByLabel('From').fill('10:00');
   await page.getByLabel('Until').fill('12:00');
-  await page.getByLabel('Booking type').selectOption('HOURLY');
+  await chooseOption(page.getByLabel('Booking type'), 'HOURLY');
   expect((await results(page)).sort()).toEqual([T.covered, T.open].sort());
   // The host blocks the covered space 09:00–13:00 that day: the same search must now leave it out.
   if (!coveredHost) throw new Error('seed missing');

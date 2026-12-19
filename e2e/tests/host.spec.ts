@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_OTP_CODE } from '../playwright.config.ts';
-import { adminSession, registerUser, samplePhoto, uniquePhone } from './helpers.ts';
+import { adminSession, registerUser, samplePhoto, uniquePhone, chooseOption } from './helpers.ts';
 
 const L = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 const pick = () => L[Math.floor(Math.random() * L.length)];
@@ -68,7 +68,7 @@ test('a host lists a space, gets it approved, receives a monthly request, approv
   await expect(page.getByText('Add a photo of the space')).toBeVisible();
 
   // Fill every section.
-  await page.getByLabel('Largest vehicle that fits').selectOption('SUV');
+  await chooseOption(page.getByLabel('Largest vehicle that fits'), 'SUV');
   await page.getByLabel('CCTV').check();
   await saveSection(page, 'The space');
   await saveSection(page, 'Spaces');

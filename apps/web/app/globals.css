@@ -2113,3 +2113,191 @@ a.map-pin:focus-visible {
     opacity: 0;
   }
 }
+
+/* ------------------------------------------------------------------ select (D-180) */
+.select-trigger,
+.select-trigger:hover:not(:disabled) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.75rem 0.6rem 0.9rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.select-trigger:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+.select-trigger:focus-visible,
+.select.is-open .select-trigger {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--ring);
+}
+.select-trigger:active:not(:disabled) {
+  transform: none;
+}
+.select-trigger[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.select-trigger svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.select.is-open .select-trigger svg {
+  transform: rotate(180deg);
+}
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-pop.options {
+  width: 100%;
+  min-width: 12rem;
+  padding: 0.35rem;
+}
+.option-list li {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  line-height: 1.35;
+  font-variant-numeric: normal;
+}
+.option-list li[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.option-list li[aria-disabled='true']:hover {
+  background: none;
+}
+@media (max-width: 47.99rem) {
+  .picker-pop.options {
+    position: fixed;
+    z-index: 61;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 80dvh;
+    transform: none;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation: sheet-in 0.18s ease-out;
+  }
+  .picker-pop.options .option-list {
+    max-height: 60dvh;
+  }
+}
+
+/* ------------------------------------------------------------------ confirmation dialog (D-180) */
+body.dialog-open {
+  overflow: hidden;
+}
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgb(20 19 15 / 0.45);
+  animation: fade-in 0.15s ease-out;
+}
+.dialog {
+  position: fixed;
+  z-index: 81;
+  top: 50%;
+  left: 50%;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  padding: 1.4rem 1.4rem 1.2rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: dialog-in 0.16s ease-out;
+}
+.dialog-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.dialog-body {
+  color: var(--fg-soft);
+}
+.dialog-body p {
+  margin: 0 0 0.6rem;
+}
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+.dialog-actions button,
+.dialog-actions button.secondary {
+  margin: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .dialog button.danger {
+    color: var(--bg);
+  }
+}
+/* Phones: a bottom sheet, buttons full width, the action on top. */
+@media (max-width: 47.99rem) {
+  .dialog {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 85dvh;
+    transform: none;
+    padding: 1.25rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation: sheet-in 0.18s ease-out;
+  }
+  .dialog-actions {
+    flex-direction: column-reverse;
+  }
+  .dialog-actions button {
+    width: 100%;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog-backdrop,
+  .picker-pop {
+    animation: none;
+  }
+}

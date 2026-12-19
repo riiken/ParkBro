@@ -9,6 +9,7 @@ import { VehicleForm, type Vehicle } from '../../../components/vehicle-form';
 import { addDays, addMonthsClamped, formatRupees, localToIso, todayLocal } from '../../../lib/booking';
 import { CONNECTOR_LABEL, MODE_LABEL, VEHICLE_LABEL } from '../../../lib/format';
 import { DateInput, TimeInput } from '../../../components/date-time-input';
+import { Select } from '../../../components/select';
 
 interface Quote {
   quoteId: string;
@@ -197,13 +198,13 @@ export function BookingPanel({
         {modes.length > 1 ? (
           <div className="field">
             <label htmlFor="mode">Booking type</label>
-            <select id="mode" value={mode} onChange={(e) => (setMode(e.target.value), reset())}>
+            <Select id="mode" value={mode} onValueChange={(value) => (setMode(value), reset())}>
               {modes.map((m) => (
                 <option key={m} value={m}>
                   {MODE_LABEL[m] ?? m}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : null}
         <div className="field">
@@ -275,10 +276,10 @@ export function BookingPanel({
         {vehicles && vehicles.length > 1 ? (
           <div className="field">
             <label htmlFor="vehicle">Vehicle</label>
-            <select
+            <Select
               id="vehicle"
               value={vehicle?.id}
-              onChange={(e) => (setVehicleId(e.target.value), reset())}
+              onValueChange={(value) => (setVehicleId(value), reset())}
             >
               {vehicles.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -286,7 +287,7 @@ export function BookingPanel({
                   {v.plate}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : null}
         {vehicle && misfit(vehicle) ? (

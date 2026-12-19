@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 import { base32Decode, hotp, totpStep } from '../../apps/api/src/modules/identity/domain/totp.ts';
 import { E2E_OTP_CODE, apiEnv } from '../playwright.config.ts';
 
@@ -222,4 +222,21 @@ export async function signUpInUi(page: Page, name: string): Promise<string> {
   await page.getByLabel(/I agree to the/).check();
   await page.getByRole('button', { name: 'Create account' }).click();
   return phone;
+}
+
+/**
+ * Choose an option in the web app's custom dropdown (D-180), the way a person does: open it, click the option.
+ * `choice` is the option value, `{ label }` its text, or `{ index }` its position.
+ */
+export async function chooseOption(target: Locator, choice: string | { label: string } | { index: number }) {
+  await target.click();
+  const list = target.page().getByRole('listbox');
+  const option =
+    typeof choice === 'string'
+      ? list.locator(`[role="option"][data-value="${choice}"]`)
+      : 'label' in choice
+        ? list.getByRole('option', { name: choice.label, exact: true })
+        : list.getByRole('option').nth(choice.index);
+  await option.click();
+  await expect(list).toHaveCount(0);
 }

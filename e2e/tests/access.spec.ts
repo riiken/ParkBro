@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { adminSession, samplePhoto, seedPublishedParkingWithHost, signUpInUi } from './helpers.ts';
+import {
+  adminSession,
+  samplePhoto,
+  seedPublishedParkingWithHost,
+  signUpInUi,
+  chooseOption,
+} from './helpers.ts';
 
 const L = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 const pick = () => L[Math.floor(Math.random() * L.length)];
@@ -104,7 +110,7 @@ test('a driver gets a code, a guard verifies it at the gate, and a problem is fi
 
   // A problem: someone else in the space. The host sees it and fixes it.
   await page.getByRole('button', { name: "I can't get in" }).click();
-  await page.getByLabel("What's wrong?").selectOption('UNIT_OCCUPIED');
+  await chooseOption(page.getByLabel("What's wrong?"), 'UNIT_OCCUPIED');
   await page.getByRole('button', { name: 'Report problem' }).click();
   await expect(
     page.getByText(/If it isn't fixed by then, you get a full refund automatically/),

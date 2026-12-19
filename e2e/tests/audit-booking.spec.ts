@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { istDate, nowWindow, seedListing, signInUi, suffix, uniquePlate } from './audit-helpers.ts';
-import { adminSession } from './helpers.ts';
+import { adminSession, chooseOption } from './helpers.ts';
 
 /**
  * Functional audit: the customer's booking journey beyond the main e2e journeys: vehicle form (EV + connector),
@@ -64,7 +64,7 @@ test('vehicles: EV reveals connector choices; too-big car refused; add another v
   // First vehicle: an electric SUV (too big for a hatchback bay) taking CCS2 and Type 2.
   const suv = uniquePlate();
   await page.getByLabel('Registration number').fill(suv);
-  await page.getByLabel('Vehicle type').selectOption('SUV');
+  await chooseOption(page.getByLabel('Vehicle type'), 'SUV');
   await expect(page.getByRole('group', { name: 'Charging connectors it takes' })).toHaveCount(0);
   await page.getByLabel('Electric vehicle').check();
   const connectors = page.getByRole('group', { name: 'Charging connectors it takes' });
@@ -86,7 +86,7 @@ test('vehicles: EV reveals connector choices; too-big car refused; add another v
   const small = uniquePlate();
   await page.getByRole('button', { name: 'Add another vehicle' }).click();
   await page.getByLabel('Registration number').fill(small);
-  await page.getByLabel('Vehicle type').selectOption('HATCHBACK');
+  await chooseOption(page.getByLabel('Vehicle type'), 'HATCHBACK');
   await page.getByLabel('Nickname (optional)').fill('City car');
   await page.getByRole('button', { name: 'Save vehicle' }).click();
   await expect(page.getByLabel('Vehicle', { exact: true })).toBeVisible();
@@ -109,12 +109,12 @@ test('vehicles: EV reveals connector choices; too-big car refused; add another v
     .filter({ hasText: suv })
     .getByRole('button', { name: 'Remove' })
     .click();
-  await section.getByRole('button', { name: `Remove ${suv}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove vehicle' }).click();
   await expect(section.getByText(suv)).toHaveCount(0);
   await section.getByRole('button', { name: 'Add a vehicle' }).click();
   const third = uniquePlate();
   await section.getByLabel('Registration number').fill(third);
-  await section.getByLabel('Vehicle type').selectOption('MUV');
+  await chooseOption(section.getByLabel('Vehicle type'), 'MUV');
   await section.getByRole('button', { name: 'Save vehicle' }).click();
   await expect(section.getByText(third)).toBeVisible();
   await expect(section.getByText('MUV / 7-seater')).toBeVisible();
@@ -126,24 +126,24 @@ test('every booking type prices correctly: hourly, daily (n days), overnight; ch
   await signInUi(page);
   await page.goto(`/listings/${ids.small}`);
   await page.getByLabel('Registration number').fill(uniquePlate());
-  await page.getByLabel('Vehicle type').selectOption('HATCHBACK');
+  await chooseOption(page.getByLabel('Vehicle type'), 'HATCHBACK');
   await page.getByRole('button', { name: 'Save vehicle' }).click();
 
   const totals: Record<string, string | undefined> = {};
-  await page.getByLabel('Booking type').selectOption('HOURLY');
+  await chooseOption(page.getByLabel('Booking type'), 'HOURLY');
   await page.getByLabel('Date').fill(istDate(3));
   await page.getByLabel('From').fill('09:00');
   await page.getByLabel('Until').fill('12:00');
   await page.getByRole('button', { name: 'Check price' }).click();
   totals.hourly = await quoteTotal(page);
 
-  await page.getByLabel('Booking type').selectOption('DAILY');
+  await chooseOption(page.getByLabel('Booking type'), 'DAILY');
   await page.getByLabel('Date').fill(istDate(3));
   await page.getByLabel('Days').fill('2');
   await page.getByRole('button', { name: 'Check price' }).click();
   totals.daily = await quoteTotal(page);
 
-  await page.getByLabel('Booking type').selectOption('OVERNIGHT');
+  await chooseOption(page.getByLabel('Booking type'), 'OVERNIGHT');
   await page.getByLabel('Night of').fill(istDate(3));
   await page.getByRole('button', { name: 'Check price' }).click();
   totals.overnight = await quoteTotal(page);
@@ -161,7 +161,7 @@ test('every booking type prices correctly: hourly, daily (n days), overnight; ch
   await page.goto(`/listings/${ids.charger}`);
   await page.getByRole('button', { name: 'Add another vehicle' }).click();
   await page.getByLabel('Registration number').fill(uniquePlate());
-  await page.getByLabel('Vehicle type').selectOption('SEDAN');
+  await chooseOption(page.getByLabel('Vehicle type'), 'SEDAN');
   await expect(page.getByLabel('Electric vehicle')).toBeChecked(); // charger listing: EV by default
   await page.getByRole('button', { name: 'Save vehicle' }).click();
   await page.getByLabel('Date').fill(istDate(3));
@@ -178,7 +178,7 @@ test('pay, confirmed booking shows access; share pass; report and withdraw a pro
   await signInUi(page);
   await page.goto(`/listings/${ids.small}`);
   await page.getByLabel('Registration number').fill(uniquePlate());
-  await page.getByLabel('Vehicle type').selectOption('HATCHBACK');
+  await chooseOption(page.getByLabel('Vehicle type'), 'HATCHBACK');
   await page.getByRole('button', { name: 'Save vehicle' }).click();
   const w = nowWindow(2);
   await page.getByLabel('Date').fill(w.date);
@@ -213,7 +213,7 @@ test('pay, confirmed booking shows access; share pass; report and withdraw a pro
 
   // Report a problem with a chosen reason and a note, then withdraw it.
   await page.getByRole('button', { name: "I can't get in" }).click();
-  await page.getByLabel("What's wrong?").selectOption('UNIT_OCCUPIED');
+  await chooseOption(page.getByLabel("What's wrong?"), 'UNIT_OCCUPIED');
   await page.getByLabel('Details (optional)').fill('A white car is parked in the bay');
   await page.getByRole('button', { name: 'Report problem' }).click();
   await expect(page.getByText(/Problem reported:.*Someone else is in my space/)).toBeVisible();

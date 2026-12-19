@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adminSession, samplePhoto, seedPublishedParking } from './helpers.ts';
+import { adminSession, samplePhoto, seedPublishedParking, chooseOption } from './helpers.ts';
 
 const SECRET_ADDRESS = '42 Hidden Garden Road';
 const SECRET_ACCESS = 'Gate PIN 9911';
@@ -44,7 +44,7 @@ test('a customer finds a nearby listing and views it without seeing the exact ad
 
   await page.getByLabel('Where?').fill('kora');
   await page.getByRole('button', { name: /Koramangala/ }).click();
-  await page.getByLabel('Booking type').selectOption('HOURLY');
+  await chooseOption(page.getByLabel('Booking type'), 'HOURLY');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
 
   const card = page.getByRole('link', { name: new RegExp(title) });
@@ -110,7 +110,7 @@ test('a customer describes what they need and the search is filled in and run', 
     await expect(understood.getByText(chip, { exact: true })).toBeVisible();
   }
   await expect(page.getByLabel('Where?')).toHaveValue('Yelahanka');
-  await expect(page.getByLabel('Connector')).toHaveValue('CCS2');
+  await expect(page.getByLabel('Connector')).toHaveAttribute('data-value', 'CCS2');
   // The regular search ran; availability comes from it, never from the AI. Other suites may have left listings
   // near Yelahanka in the shared e2e database, so accept either outcome of that search.
   await expect(

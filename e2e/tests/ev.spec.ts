@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { adminSession, samplePhoto, signUpInUi } from './helpers.ts';
+import { adminSession, samplePhoto, signUpInUi, chooseOption } from './helpers.ts';
 
 const L = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 const pick = () => L[Math.floor(Math.random() * L.length)];
@@ -80,18 +80,18 @@ test('a host lists an EV charger; a driver books it and starts and stops chargin
   await page.getByLabel('Rated power (kW)').fill('7.4');
   await save(page, 'The charger');
   await save(page, 'Spaces');
-  await page.getByLabel('Photo of').selectOption('SLOT');
+  await chooseOption(page.getByLabel('Photo of'), 'SLOT');
   await page
     .getByLabel('Add photo')
     .setInputFiles({ name: 'bay.png', mimeType: 'image/png', buffer: await samplePhoto(browser, 120) });
   await expect(page.getByRole('img', { name: 'slot photo' })).toBeVisible();
-  await page.getByLabel('Photo of').selectOption('CHARGER');
+  await chooseOption(page.getByLabel('Photo of'), 'CHARGER');
   await page
     .getByLabel('Add photo')
     .setInputFiles({ name: 'charger.png', mimeType: 'image/png', buffer: await samplePhoto(browser, 200) });
   await expect(page.getByRole('img', { name: 'charger photo' })).toBeVisible();
   await page.getByLabel('Charging price (₹)').fill('120');
-  await page.getByLabel('Charged').selectOption('PER_HOUR');
+  await chooseOption(page.getByLabel('Charged'), 'PER_HOUR');
   await save(page, 'Prices');
   await save(page, "When it's available");
   await page.getByLabel('How to get in (private)').fill('Charger is on the left wall');

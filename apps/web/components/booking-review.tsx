@@ -4,6 +4,7 @@ import { ApiError, apiRequest } from '@parkbro/web-kit';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { formatDate } from '../lib/booking';
 import { FormError } from './field';
+import { Select } from './select';
 
 interface Review {
   rating: number;
@@ -79,26 +80,26 @@ export function BookingReview({ bookingId, as }: { bookingId: string; as: 'CUSTO
             <label htmlFor="rating">
               {as === 'CUSTOMER' ? 'How was the space?' : 'How was the customer?'}
             </label>
-            <select id="rating" name="rating" defaultValue="5">
+            <Select id="rating" name="rating" defaultValue="5">
               {[5, 4, 3, 2, 1].map((n) => (
                 <option key={n} value={n}>
                   {stars(n)} ({n})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           {as === 'CUSTOMER'
             ? Object.entries(DIMS).map(([k, label]) => (
                 <div className="field" key={k}>
                   <label htmlFor={`dim-${k}`}>{label} (optional)</label>
-                  <select id={`dim-${k}`} name={k} defaultValue="">
+                  <Select id={`dim-${k}`} name={k} defaultValue="">
                     <option value="">—</option>
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               ))
             : null}

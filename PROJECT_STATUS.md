@@ -36,6 +36,12 @@ PHASE STATUS: COMPLETE
 
 ## CURRENT WORK
 
+### 2026-12-19: product screens redesigned, sample bookings (D-181)
+- Search, customer bookings, inbox, host Today, host bookings and host listings rebuilt with rich cards, photos, date tiles, icons, skeleton loading and helpful empty states; search links are shareable.
+- API: booking views and host listing summaries include a cover photo (public-photo rule for customers).
+- Staging sample data now has 12 bookings and 10 two-sided sample reviews (all labelled).
+- Checked at 320, 360, 390, 430 and 1280 px: no horizontal scroll.
+
 ### 2026-12-19: custom dropdowns and confirmation dialogs (D-180)
 - 26 native dropdowns → one `Select`; inline confirmations → one `useConfirm()` dialog (6 actions; archive, photo
   removal and gate revoke now confirm first). New `e2e/tests/components.spec.ts`; e2e uses `chooseOption()`.

@@ -430,16 +430,22 @@ export function createAssetService(deps: {
       .orderBy('created_at', 'desc')
       .execute();
     const assets = await Promise.all(rows.map((r) => getHostAsset(host, r.id)));
-    return assets.map((a) => ({
-      id: a.id,
-      propertyId: a.propertyId,
-      type: a.type,
-      status: a.status,
-      title: a.title,
-      needsReview: a.needsReview,
-      ready: a.checklist.ready,
-      missing: a.checklist.missing,
-    }));
+    return assets.map((a) => {
+      // Cover for the host's own dashboard: the owner may see every photo they uploaded (L-5).
+      const visible = a.media.filter((m) => m.kind !== 'ENTRANCE');
+      const cover = visible.find((m) => m.kind === 'SLOT') ?? visible[0] ?? null;
+      return {
+        id: a.id,
+        propertyId: a.propertyId,
+        type: a.type,
+        status: a.status,
+        title: a.title,
+        needsReview: a.needsReview,
+        ready: a.checklist.ready,
+        missing: a.checklist.missing,
+        photo: cover ? { url: cover.url, width: cover.width, height: cover.height } : null,
+      };
+    });
   }
 
   // ------------------------------------------------------------------ host: edits
@@ -925,6 +931,28 @@ export function createAssetService(deps: {
     };
   }
 
+  /**
+   * Public cover photo for a booking card: the same rule as public media (L-5, §11): APPROVED, non-ENTRANCE, of a
+   * PUBLISHED listing. Null otherwise, and the card shows a plain tile.
+   */
+  async function coverPhoto(assetId: string): Promise<{ url: string; width: number; height: number } | null> {
+    const row = await db
+      .selectFrom('assets.asset_media as m')
+      .innerJoin('assets.assets as a', 'a.id', 'm.asset_id')
+      .select(['m.id', 'm.width', 'm.height'])
+      .where('m.asset_id', '=', assetId)
+      .where('a.status', '=', 'PUBLISHED')
+      .where('m.removed_at', 'is', null)
+      .where('m.moderation_status', '=', 'APPROVED')
+      .where('m.kind', '<>', 'ENTRANCE')
+      .orderBy(sql`(m.kind = 'SLOT')`, 'desc')
+      .orderBy('m.position')
+      .orderBy('m.created_at')
+      .limit(1)
+      .executeTakeFirst();
+    return row ? { url: `/api/v1/media/${row.id}`, width: row.width, height: row.height } : null;
+  }
+
   async function unitLabel(unitId: string): Promise<string | null> {
     const row = await db
       .selectFrom('assets.asset_units')
@@ -1376,6 +1404,7 @@ export function createAssetService(deps: {
     bookingContext,
     revealAccess,
     unitLabel,
+    coverPhoto,
     chargerProfile,
     addPhoto,
     removePhoto,

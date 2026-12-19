@@ -463,6 +463,16 @@ describe('confirmation and access (L-6)', () => {
     expect((await h.get(`/api/v1/bookings/${b.id}`, other.cookie)).statusCode).toBe(404);
     expect((await h.get('/api/v1/bookings', other.cookie)).json()).toEqual([]);
 
+    // Cards show the listing's public cover photo (L-5: approved, not the entrance), readable without a session.
+    expect(view.listing.photo?.url).toMatch(/^\/api\/v1\/media\/[0-9a-f-]{36}$/);
+    expect((await h.get(view.listing.photo.url)).statusCode).toBe(200);
+    const mine = (await h.get('/api/v1/host/assets', l.host.cookie)).json();
+    expect(mine.find((a: { id: string }) => a.id === l.assetId).photo.url).toBe(view.listing.photo.url);
+    // Paused: the photo is no longer public, so the card falls back to a plain tile.
+    await sql(`UPDATE assets.assets SET status = 'PAUSED' WHERE id = $1`, [l.assetId]);
+    expect((await h.get(`/api/v1/bookings/${b.id}`, c.cookie)).json().listing.photo).toBeNull();
+    await sql(`UPDATE assets.assets SET status = 'PUBLISHED' WHERE id = $1`, [l.assetId]);
+
     // The host sees the plate and the customer's short name, not their phone.
     const hv = (await h.get(`/api/v1/host/bookings/${b.id}`, l.host.cookie)).json();
     expect(hv.vehicle.plate).toMatch(/^KA \d{2} [A-Z]{2} \d{4}$/);

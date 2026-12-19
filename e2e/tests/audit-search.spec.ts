@@ -97,7 +97,7 @@ async function results(page: Page): Promise<string[]> {
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await done;
   await page.waitForTimeout(150);
-  const titles = await page.locator('.cards .card h3').allTextContents();
+  const titles = await page.locator('.result-list .result-card h3').allTextContents();
   return titles.filter((t) => t.endsWith(S));
 }
 
@@ -225,7 +225,9 @@ test('describe-what-you-need fills the form; use my location; empty results offe
   await expect(page.getByLabel('Where?')).toHaveValue('Yelahanka');
   await expect
     .poll(async () =>
-      (await page.locator('.cards .card h3').allTextContents()).filter((t) => t.endsWith(S)).sort(),
+      (await page.locator('.result-list .result-card h3').allTextContents())
+        .filter((t) => t.endsWith(S))
+        .sort(),
     )
     .toEqual([T.covered, T.overnight].sort());
   await page.getByRole('button', { name: 'No' }).click();

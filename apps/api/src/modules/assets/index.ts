@@ -23,6 +23,7 @@ export interface AssetsModule {
   bookingContext: AssetService['bookingContext'];
   revealAccess: AssetService['revealAccess'];
   unitLabel: AssetService['unitLabel'];
+  coverPhoto: AssetService['coverPhoto'];
   chargerProfile: AssetService['chargerProfile'];
   riskSignals: AssetService['riskSignals'];
 }
@@ -55,6 +56,7 @@ export function createAssetsModule<DB>(deps: {
     bookingContext: assets.bookingContext,
     revealAccess: assets.revealAccess,
     unitLabel: assets.unitLabel,
+    coverPhoto: assets.coverPhoto,
     chargerProfile: assets.chargerProfile,
     riskSignals: assets.riskSignals,
   };

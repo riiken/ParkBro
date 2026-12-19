@@ -13,6 +13,7 @@ import { resolveMediaDir } from '../platform/providers/media-dir.ts';
 import { localDiskStorage } from '../platform/providers/object-storage.ts';
 import { processListingPhoto } from '../modules/assets/index.ts';
 import { SAMPLE_ADMIN_PHONE, SAMPLE_CUSTOMERS, SAMPLE_HOSTS } from '../platform/config/sample-accounts.ts';
+import { SAMPLE_BOOKINGS } from './sample-bookings.ts';
 import { SAMPLE_LISTINGS, SAMPLE_NOTE, type SampleListing } from './sample-listings.ts';
 
 /**
@@ -242,6 +243,87 @@ async function restorePhotos(s: SampleListing, assetId: string) {
   return restored;
 }
 
+/** ISO instant for an IST date `day` days from today, at local `hhmm`. */
+function istAt(day: number, hhmm: string) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + day);
+  return `${d.toISOString().slice(0, 10)}T${hhmm}:00+05:30`;
+}
+
+/** Sample bookings through the real API (quote, book, simulated payment); finished ones are moved back and completed. */
+async function sampleBookings(
+  cookies: Map<string, string>,
+  hostCookieOf: (title: string) => string | undefined,
+) {
+  let made = 0;
+  for (const b of SAMPLE_BOOKINGS) {
+    const existing = await pool.query<{ id: string }>(
+      `SELECT id FROM booking.bookings WHERE idempotency_key = $1`,
+      [b.key],
+    );
+    const cookie = cookies.get(b.who);
+    const assetId = await existingAssetId(b.listing, hostCookieOf(b.listing) ?? '');
+    if (!cookie || !assetId) continue;
+    let bookingId = existing.rows[0]?.id;
+    if (!bookingId) {
+      const vehicles = (await send('GET', '/api/v1/me/vehicles', undefined, cookie)).json() as {
+        id: string;
+      }[];
+      const quote = (
+        await send(
+          'POST',
+          '/api/v1/quotes',
+          { assetId, mode: b.mode, start: istAt(b.day, b.from), end: istAt(b.day, b.to) },
+          cookie,
+        )
+      ).json();
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/v1/bookings',
+        payload: { quoteId: quote.quoteId, vehicleId: vehicles[0]?.id },
+        headers: { ...CSRF, cookie, 'idempotency-key': b.key },
+        remoteAddress: '10.9.1.1',
+      });
+      if (res.statusCode >= 300) throw new Error(`booking ${b.key} → ${res.statusCode} ${res.body}`);
+      bookingId = res.json().id as string;
+      const payRes = await app.inject({
+        method: 'POST',
+        url: `/api/v1/bookings/${bookingId}/payments`,
+        headers: { ...CSRF, cookie, 'idempotency-key': `${b.key}-pay` },
+        remoteAddress: '10.9.1.1',
+      });
+      if (payRes.statusCode >= 300) throw new Error(`payment ${b.key} → ${payRes.statusCode} ${payRes.body}`);
+      await send('POST', `/api/v1/dev/fake-checkout/${payRes.json().id}`, { outcome: 'captured' }, cookie);
+      if (b.cancel) await send('POST', `/api/v1/bookings/${bookingId}/cancel`, {}, cookie);
+      if (b.finishedDaysAgo) {
+        await pool.query(
+          `UPDATE booking.bookings SET period = tstzrange(lower(period) - make_interval(days => $2), upper(period) - make_interval(days => $2), '[)') WHERE id = $1`,
+          [bookingId, b.day + b.finishedDaysAgo],
+        );
+        await modules.booking.completeFinished();
+        // Its messages were written with the original (future) dates; a moved sample booking keeps none of them.
+        await pool.query(`DELETE FROM notifications.notifications WHERE link LIKE '%/' || $1`, [bookingId]);
+      }
+      made++;
+    }
+    if (b.review) {
+      const host = hostCookieOf(b.listing);
+      for (const [side, c] of [
+        ['customer', cookie],
+        ['host', host],
+      ] as const) {
+        if (!c) continue;
+        const state = (await send('GET', `/api/v1/bookings/${bookingId}/review`, undefined, c)).json();
+        if (!state.canReview || state.mine) continue;
+        const [rating, body] = b.review[side];
+        await send('POST', `/api/v1/bookings/${bookingId}/review`, { rating, body }, c);
+      }
+    }
+  }
+  return made;
+}
+
 try {
   let created = 0;
   let restored = 0;
@@ -286,8 +368,16 @@ try {
       connectors: ['TYPE2'],
       nickname: 'Demo EV',
     });
+  const customerCookies = new Map<string, string>();
+  for (const c of SAMPLE_CUSTOMERS) customerCookies.set(c.phone, await signIn(c.phone, c.name));
+  if (hostCookies[0]) customerCookies.set('demo', hostCookies[0]);
+  const hostCookieOf = (title: string) => {
+    const l = SAMPLE_LISTINGS.find((x) => x.title === title);
+    return l ? hostCookies[l.host] : undefined;
+  };
+  const bookingsMade = await sampleBookings(customerCookies, hostCookieOf);
   console.log(
-    `Sample data: ${created} listings created, ${SAMPLE_LISTINGS.length - created} already present, ${restored} photos restored.`,
+    `Sample data: ${bookingsMade} bookings created, ${created} listings created, ${SAMPLE_LISTINGS.length - created} already present, ${restored} photos restored.`,
   );
   if (env.NODE_ENV === 'development') {
     const fixed = env.OTP_PROVIDER === 'dev-fixed' ? env.OTP_DEV_FIXED_CODE : '(printed in the API log)';

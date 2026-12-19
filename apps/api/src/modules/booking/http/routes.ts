@@ -53,7 +53,12 @@ const issueView = z
 const customerBookingView = z.object({
   id: z.uuid(),
   status: z.enum(BOOKING_STATUSES),
-  listing: z.object({ id: z.uuid(), title: z.string(), type: z.enum(['PARKING', 'EV_CHARGING']) }),
+  listing: z.object({
+    id: z.uuid(),
+    title: z.string(),
+    type: z.enum(['PARKING', 'EV_CHARGING']),
+    photo: z.object({ url: z.string(), width: z.number().int(), height: z.number().int() }).nullable(),
+  }),
   mode: z.enum(BOOKING_MODES),
   start: z.date(),
   end: z.date(),
@@ -85,7 +90,11 @@ const customerBookingView = z.object({
 const hostBookingView = z.object({
   id: z.uuid(),
   status: z.enum(BOOKING_STATUSES),
-  listing: z.object({ id: z.uuid(), title: z.string() }),
+  listing: z.object({
+    id: z.uuid(),
+    title: z.string(),
+    photo: z.object({ url: z.string(), width: z.number().int(), height: z.number().int() }).nullable(),
+  }),
   unitLabel: z.string().nullable(),
   mode: z.enum(BOOKING_MODES),
   start: z.date(),

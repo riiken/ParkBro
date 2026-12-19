@@ -4,7 +4,19 @@ import { ApiError, apiRequest } from '@parkbro/web-kit';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FormError } from '../../components/field';
-import { SearchIcon } from '../../components/icons';
+import {
+  BoltIcon,
+  CarIcon,
+  ChevronRightIcon,
+  KeyIcon,
+  LocateIcon,
+  PinIcon,
+  SearchIcon,
+  ShieldIcon,
+  SlidersIcon,
+  SparkIcon,
+} from '../../components/icons';
+import { Thumb } from '../../components/thumb';
 import { MapView } from '../../components/map-view';
 import { CONNECTOR_LABEL, MODE_LABEL, VEHICLE_LABEL, formatDistance, formatPrice } from '../../lib/format';
 import { todayLocal } from '../../lib/booking';
@@ -64,6 +76,21 @@ interface AiAnswer {
   chips: string[];
   notes: string[];
 }
+
+/**
+ * Quick starts for the Bengaluru pilot (D-004): well-known areas with their public centre points. A tap runs a real
+ * search there; nothing here claims there are spots.
+ */
+const POPULAR_AREAS: Place[] = [
+  { name: 'Koramangala', latitude: 12.9352, longitude: 77.6245 },
+  { name: 'Indiranagar', latitude: 12.9784, longitude: 77.6408 },
+  { name: 'HSR Layout', latitude: 12.9116, longitude: 77.6474 },
+  { name: 'Whitefield', latitude: 12.9698, longitude: 77.75 },
+  { name: 'Jayanagar', latitude: 12.925, longitude: 77.5938 },
+  { name: 'Electronic City', latitude: 12.8452, longitude: 77.6602 },
+  { name: 'MG Road', latitude: 12.9756, longitude: 77.6066 },
+  { name: 'Malleshwaram', latitude: 13.0035, longitude: 77.571 },
+];
 
 const PARKING_MODES = ['HOURLY', 'DAILY', 'OVERNIGHT', 'MONTHLY'] as const;
 const MODE_UNIT: Record<string, string> = {
@@ -212,12 +239,49 @@ export function SearchView() {
     try {
       const res = await apiRequest<SearchResponse>(`/api/v1/listings/search?${params}`);
       setResults((prev) => (options.append && prev ? [...prev, ...res.results] : res.results));
+      if (place && !options.append) {
+        // Keep the URL shareable and the back button meaningful (deep linking).
+        const url = new URLSearchParams({
+          lat: String(place.latitude),
+          lng: String(place.longitude),
+          place: place.name,
+          type,
+        });
+        window.history.replaceState(null, '', `/search?${url}`);
+      }
       setNextCursor(res.nextCursor);
     } catch (e) {
       setError(e instanceof ApiError ? e.userMessage : 'Search failed. Please try again.');
     } finally {
       setBusy(false);
     }
+  }
+
+  // Deep links (/search?lat=&lng=&place=&type=): open with that search already run.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const lat = Number(q.get('lat'));
+    const lng = Number(q.get('lng'));
+    if (
+      !q.get('lat') ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    )
+      return;
+    const name = (q.get('place') ?? 'Chosen place').slice(0, 80);
+    if (q.get('type') === 'EV_CHARGING') setType('EV_CHARGING');
+    setPlace({ name, latitude: lat, longitude: lng });
+    setQuery(name);
+    setPendingRun(true);
+  }, []);
+
+  function searchArea(area: Place) {
+    setPlace(area);
+    setQuery(area.name);
+    setPredictions([]);
+    setPendingRun(true);
   }
 
   // Natural-language search (Phase 22): the AI only fills in this form; the regular search decides what's available.
@@ -308,99 +372,30 @@ export function SearchView() {
     return qs ? `/listings/${id}?${qs}` : `/listings/${id}`;
   };
 
+  const featureTags = (r: Result): string[] =>
+    r.charger
+      ? [
+          ...r.charger.connectors.map((c) => CONNECTOR_LABEL[c] ?? c),
+          `${r.charger.currentType} ${r.charger.powerKw} kW`,
+        ]
+      : [
+          r.covered ? 'Covered' : 'Open air',
+          ...r.security.map((s) => (s === 'CCTV' ? 'CCTV' : s[0] + s.slice(1).toLowerCase())),
+          `Fits ${VEHICLE_LABEL[r.maxVehicleClass] ?? r.maxVehicleClass}`,
+          ...(r.evReady ? ['EV-ready'] : []),
+        ];
+
   return (
-    <div className="search-layout">
-      <div className="search-head">
+    <div className="search-page">
+      <header className="search-hero">
         <h1>Find {type === 'PARKING' ? 'parking' : 'EV charging'} near you</h1>
         <p className="muted">
           Real availability from hosts nearby. Exact addresses are shared after you book.
         </p>
-      </div>
-      <div className="search-panel">
-        <form onSubmit={describeSearch} className="describe" aria-label="Search by description">
-          <div className="field">
-            <label htmlFor="describe">Describe what you need</label>
-            <input
-              id="describe"
-              maxLength={300}
-              placeholder="e.g. covered parking near Indiranagar tomorrow 9am to 6pm under ₹60"
-              value={aiText}
-              onChange={(e) => setAiText(e.target.value)}
-            />
-            <p className="hint">
-              We fill in the search for you. Don&apos;t include phone numbers or other personal details.
-            </p>
-          </div>
-          <button type="submit" disabled={aiBusy || aiText.trim().length < 3}>
-            {aiBusy ? 'Reading…' : 'Fill in the search'}
-          </button>
-          <FormError message={aiError} />
-          {ai ? (
-            <div className="understood" aria-live="polite">
-              <p className="small muted">We understood:</p>
-              <ul className="chips">
-                {ai.chips.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ul>
-              {ai.notes.map((n) => (
-                <p key={n} className="small muted">
-                  {n}
-                </p>
-              ))}
-              <p className="small">
-                {feedbackSent ? (
-                  'Thanks for the feedback.'
-                ) : (
-                  <>
-                    Did we get it right?{' '}
-                    <button type="button" className="link" onClick={() => void sendFeedback(true)}>
-                      Yes
-                    </button>{' '}
-                    <button type="button" className="link" onClick={() => void sendFeedback(false)}>
-                      No
-                    </button>
-                  </>
-                )}
-              </p>
-            </div>
-          ) : null}
-        </form>
-        <form onSubmit={onSubmit} className="search-form" noValidate>
-          <div className="field combobox">
-            <label htmlFor="where">Where?</label>
-            <input
-              id="where"
-              role="combobox"
-              aria-expanded={predictions.length > 0}
-              aria-controls="where-options"
-              aria-autocomplete="list"
-              autoComplete="off"
-              placeholder="Area or landmark, e.g. Koramangala"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPlace(null);
-              }}
-            />
-            {predictions.length > 0 ? (
-              <ul id="where-options" role="listbox" className="options">
-                {predictions.map((p) => (
-                  <li key={p.placeId} role="option" aria-selected="false">
-                    <button type="button" className="option" onClick={() => void choose(p)}>
-                      <strong>{p.primaryText}</strong> <span className="muted small">{p.secondaryText}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <button type="button" className="link" onClick={locateMe}>
-              Use my location
-            </button>
-          </div>
 
-          <fieldset className="segmented">
-            <legend>What do you need?</legend>
+        <form onSubmit={onSubmit} className="search-bar" noValidate aria-label="Search">
+          <fieldset className="type-switch">
+            <legend className="visually-hidden">What do you need?</legend>
             {(['PARKING', 'EV_CHARGING'] as const).map((t) => (
               <label key={t} className={type === t ? 'active' : undefined}>
                 <input
@@ -416,12 +411,48 @@ export function SearchView() {
                     setResults(null);
                   }}
                 />
+                {t === 'PARKING' ? <CarIcon size={18} /> : <BoltIcon size={18} />}
                 {t === 'PARKING' ? 'Parking' : 'EV charging'}
               </label>
             ))}
           </fieldset>
 
-          <div className="grid">
+          <div className="search-fields">
+            <div className="field combobox search-where">
+              <label htmlFor="where">Where?</label>
+              <div className="input-with-icon">
+                <PinIcon size={18} className="input-icon" />
+                <input
+                  id="where"
+                  role="combobox"
+                  aria-expanded={predictions.length > 0}
+                  aria-controls="where-options"
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  placeholder="Area or landmark, e.g. Koramangala"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPlace(null);
+                  }}
+                />
+              </div>
+              {predictions.length > 0 ? (
+                <ul id="where-options" role="listbox" className="options">
+                  {predictions.map((p) => (
+                    <li key={p.placeId} role="option" aria-selected="false">
+                      <button type="button" className="option" onClick={() => void choose(p)}>
+                        <strong>{p.primaryText}</strong>{' '}
+                        <span className="muted small">{p.secondaryText}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <button type="button" className="link locate" onClick={locateMe}>
+                <LocateIcon size={16} /> Use my location
+              </button>
+            </div>
             {type === 'PARKING' ? (
               <div className="field">
                 <label htmlFor="mode">Booking type</label>
@@ -447,10 +478,18 @@ export function SearchView() {
               <label htmlFor="to">Until</label>
               <TimeInput id="to" value={to} onValueChange={setTo} />
             </div>
+            <button type="submit" className="search-submit" disabled={busy}>
+              <SearchIcon size={18} />
+              {busy && !results ? 'Searching…' : 'Search'}
+            </button>
           </div>
 
           <details className="filters">
-            <summary>Filters</summary>
+            <summary>
+              <span>
+                <SlidersIcon size={18} /> Filters
+              </span>
+            </summary>
             {type === 'PARKING' ? (
               <div className="checks">
                 {(
@@ -551,27 +590,132 @@ export function SearchView() {
               </Select>
             </div>
           </details>
-
           <FormError message={error} />
-          <button type="submit" disabled={busy}>
-            {busy && !results ? 'Searching…' : 'Search'}
-          </button>
         </form>
-      </div>
 
-      <section aria-live="polite" aria-busy={busy} className="results">
-        {results === null ? (
-          <div className="results-placeholder">
-            <SearchIcon size={28} />
-            <p>
-              <strong>Where are you headed?</strong>
-            </p>
-            <p className="muted small">
-              Choose a place or describe what you need, and spots nearby will appear here.
+        <form onSubmit={describeSearch} className="describe" aria-label="Search by description">
+          <div className="field">
+            <label htmlFor="describe">
+              <SparkIcon size={16} /> Describe what you need
+            </label>
+            <div className="describe-row">
+              <input
+                id="describe"
+                maxLength={300}
+                placeholder="e.g. covered parking near Indiranagar tomorrow 9am to 6pm under ₹60"
+                value={aiText}
+                onChange={(e) => setAiText(e.target.value)}
+              />
+              <button type="submit" className="secondary" disabled={aiBusy || aiText.trim().length < 3}>
+                {aiBusy ? 'Reading…' : 'Fill in the search'}
+              </button>
+            </div>
+            <p className="hint">
+              We fill in the search for you. Don&apos;t include phone numbers or other personal details.
             </p>
           </div>
+          <FormError message={aiError} />
+          {ai ? (
+            <div className="understood" aria-live="polite">
+              <p className="small muted">We understood:</p>
+              <ul className="chips">
+                {ai.chips.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              {ai.notes.map((n) => (
+                <p key={n} className="small muted">
+                  {n}
+                </p>
+              ))}
+              <p className="small">
+                {feedbackSent ? (
+                  'Thanks for the feedback.'
+                ) : (
+                  <>
+                    Did we get it right?{' '}
+                    <button type="button" className="link" onClick={() => void sendFeedback(true)}>
+                      Yes
+                    </button>{' '}
+                    <button type="button" className="link" onClick={() => void sendFeedback(false)}>
+                      No
+                    </button>
+                  </>
+                )}
+              </p>
+            </div>
+          ) : null}
+        </form>
+      </header>
+
+      <section aria-live="polite" aria-busy={busy} className="results" aria-label="Results">
+        {results === null ? (
+          busy ? (
+            <div className="results-layout">
+              <ul className="result-list" aria-label="Loading results">
+                {[0, 1, 2].map((n) => (
+                  <li key={n} className="result-card skeleton" />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="start-panel">
+              <div className="start-areas">
+                <h2>Popular areas</h2>
+                <p className="muted small">Tap an area to see what&apos;s nearby.</p>
+                <ul className="area-chips">
+                  {POPULAR_AREAS.map((a) => (
+                    <li key={a.name}>
+                      <button type="button" className="area-chip" onClick={() => searchArea(a)}>
+                        <PinIcon size={16} />
+                        {a.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <ul className="trust-list" aria-label="How booking works">
+                <li>
+                  <span className="trust-icon" aria-hidden="true">
+                    <SearchIcon size={20} />
+                  </span>
+                  <span>
+                    <strong>Real availability</strong>
+                    <span className="muted small">
+                      Times come from each host&apos;s calendar, not guesses.
+                    </span>
+                  </span>
+                </li>
+                <li>
+                  <span className="trust-icon" aria-hidden="true">
+                    <ShieldIcon size={20} />
+                  </span>
+                  <span>
+                    <strong>Private until you book</strong>
+                    <span className="muted small">
+                      You see the area first; the exact address comes after booking.
+                    </span>
+                  </span>
+                </li>
+                <li>
+                  <span className="trust-icon" aria-hidden="true">
+                    <KeyIcon size={20} />
+                  </span>
+                  <span>
+                    <strong>Clear access</strong>
+                    <span className="muted small">
+                      Directions and entry instructions sit in your booking.
+                    </span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+          )
         ) : results.length === 0 ? (
-          <div className="empty">
+          <div className="empty empty-rich">
+            <span className="empty-icon" aria-hidden="true">
+              <PinIcon size={28} />
+            </span>
             <h2>No spots found near {place?.name ?? 'there'}</h2>
             <p className="muted">Try a wider area{date ? ', a different time' : ''} or fewer filters.</p>
             {radiusM < 10_000 ? (
@@ -586,83 +730,105 @@ export function SearchView() {
                 Search within 10 km
               </button>
             ) : null}
+            <p className="small muted empty-areas-label">Or try a popular area:</p>
+            <ul className="area-chips centered">
+              {POPULAR_AREAS.filter((a) => a.name !== place?.name)
+                .slice(0, 4)
+                .map((a) => (
+                  <li key={a.name}>
+                    <button type="button" className="area-chip" onClick={() => searchArea(a)}>
+                      <PinIcon size={16} />
+                      {a.name}
+                    </button>
+                  </li>
+                ))}
+            </ul>
           </div>
         ) : (
-          <>
-            <h2 className="visually-hidden">Results</h2>
-            <p className="results-count">
-              <strong>
-                {results.length}
-                {nextCursor ? '+' : ''} {results.length === 1 ? 'spot' : 'spots'}
-              </strong>{' '}
-              <span className="muted">near {place?.name ?? 'you'}</span>
-            </p>
+          <div className="results-layout">
+            <div className="results-main">
+              <h2 className="visually-hidden">Results</h2>
+              <p className="results-count">
+                <strong>
+                  {results.length}
+                  {nextCursor ? '+' : ''} {results.length === 1 ? 'spot' : 'spots'}
+                </strong>{' '}
+                <span className="muted">near {place?.name ?? 'you'}</span>
+                <span className="results-sort muted small">
+                  {sort === 'price' ? 'Lowest price first' : 'Nearest first'}
+                </span>
+              </p>
+              <ul className="result-list">
+                {results.map((r) => (
+                  <li key={r.id} className="result-card">
+                    <Link href={listingHref(r.id)} className="result-link">
+                      <span className="result-media">
+                        <Thumb photo={r.photo} type={r.type} className="result-photo" />
+                        {r.type === 'EV_CHARGING' ? (
+                          <span className="photo-badge is-ev">
+                            <BoltIcon size={14} /> EV charging
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="result-body">
+                        <span className="result-top">
+                          <h3>{r.title}</h3>
+                          <span className="result-price">
+                            {formatPrice(r.price.pricePaise, r.price.unit)}
+                          </span>
+                        </span>
+                        <span className="result-place">
+                          <PinIcon size={15} /> {r.areaLabel} · {formatDistance(r.distanceM)}
+                        </span>
+                        <span className="tag-row">
+                          {featureTags(r).map((t) => (
+                            <span key={t} className="tag">
+                              {t}
+                            </span>
+                          ))}
+                        </span>
+                        <span className="result-foot">
+                          <span className="small muted">
+                            {r.approvalRequired ? 'Host approves requests' : 'Book instantly'}
+                          </span>
+                          <span className="result-cta">
+                            View <ChevronRightIcon size={16} />
+                          </span>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {nextCursor ? (
+                <button
+                  type="button"
+                  className="secondary show-more"
+                  disabled={busy}
+                  onClick={() => void run({ append: true })}
+                >
+                  {busy ? 'Loading…' : 'Show more'}
+                </button>
+              ) : null}
+            </div>
             {place ? (
-              <MapView
-                label="Map of results"
-                center={{ latitude: place.latitude, longitude: place.longitude }}
-                points={results.map((r) => ({
-                  id: r.id,
-                  latitude: r.location.latitude,
-                  longitude: r.location.longitude,
-                  label: formatPrice(r.price.pricePaise, r.price.unit),
-                  href: listingHref(r.id),
-                }))}
-                className="results-map"
-              />
+              <div className="results-aside">
+                <MapView
+                  label="Map of results"
+                  center={{ latitude: place.latitude, longitude: place.longitude }}
+                  points={results.map((r) => ({
+                    id: r.id,
+                    latitude: r.location.latitude,
+                    longitude: r.location.longitude,
+                    label: formatPrice(r.price.pricePaise, r.price.unit),
+                    href: listingHref(r.id),
+                  }))}
+                  className="results-map"
+                />
+                <p className="small muted map-caption">Pins show the area, not the exact spot.</p>
+              </div>
             ) : null}
-            <ul className="cards">
-              {results.map((r) => (
-                <li key={r.id} className="card">
-                  <Link href={listingHref(r.id)} className="card-link">
-                    {r.photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- see listings/[id]/page.tsx (D-098)
-                      <img
-                        src={r.photo.url}
-                        alt=""
-                        width={r.photo.width}
-                        height={r.photo.height}
-                        loading="lazy"
-                        decoding="async"
-                        className="card-photo"
-                      />
-                    ) : (
-                      <div className="card-photo placeholder" />
-                    )}
-                    <div className="card-body">
-                      <h3>{r.title}</h3>
-                      <p className="muted small">
-                        {r.areaLabel} · {formatDistance(r.distanceM)}
-                      </p>
-                      <p className="price">{formatPrice(r.price.pricePaise, r.price.unit)}</p>
-                      <p className="badges small">
-                        {r.charger
-                          ? `${r.charger.connectors.map((c) => CONNECTOR_LABEL[c] ?? c).join(', ')} · ${r.charger.currentType} ${r.charger.powerKw} kW`
-                          : [
-                              r.covered ? 'Covered' : 'Open',
-                              ...r.security.map((s) =>
-                                s === 'CCTV' ? 'CCTV' : s[0] + s.slice(1).toLowerCase(),
-                              ),
-                              `Fits ${VEHICLE_LABEL[r.maxVehicleClass] ?? r.maxVehicleClass}`,
-                            ].join(' · ')}
-                        {r.approvalRequired ? ' · Host approves requests' : ''}
-                      </p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {nextCursor ? (
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={() => void run({ append: true })}
-              >
-                {busy ? 'Loading…' : 'Show more'}
-              </button>
-            ) : null}
-          </>
+          </div>
         )}
       </section>
     </div>

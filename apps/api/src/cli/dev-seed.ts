@@ -12,6 +12,7 @@ import { memoryOtpSender } from '../platform/providers/otp.ts';
 import { resolveMediaDir } from '../platform/providers/media-dir.ts';
 import { localDiskStorage } from '../platform/providers/object-storage.ts';
 import { processListingPhoto } from '../modules/assets/index.ts';
+import { fakeProvider } from '../modules/payments/index.ts';
 import { SAMPLE_ADMIN_PHONE, SAMPLE_CUSTOMERS, SAMPLE_HOSTS } from '../platform/config/sample-accounts.ts';
 import { SAMPLE_BOOKINGS } from './sample-bookings.ts';
 import { SAMPLE_LISTINGS, SAMPLE_NOTE, type SampleListing } from './sample-listings.ts';
@@ -35,7 +36,14 @@ const db = createDb(pool);
 const otp = memoryOtpSender();
 // In-process only: the seed signs in its own accounts (the admin included), so the staging allowlist doesn't apply.
 const { STAGING_ALLOWED_PHONES: _allowlist, ...seedEnv } = env;
-const modules = createModules(seedEnv, db, { otpSender: otp });
+// Sample bookings are paid with the payment simulator, in this process only: staging runs a production build, where
+// the simulated-checkout route is never registered (composition.ts). With a real provider configured, no sample
+// bookings are made.
+const simulator = env.PAYMENT_PROVIDER === 'fake' ? fakeProvider() : null;
+const modules = createModules(seedEnv, db, {
+  otpSender: otp,
+  ...(simulator ? { paymentProvider: simulator } : {}),
+});
 const app = await buildApp({
   env: { ...seedEnv, LOG_LEVEL: 'warn' },
   readiness: databaseReadiness(pool, await loadMigrations(MIGRATIONS_DIR)),
@@ -257,15 +265,28 @@ async function sampleBookings(
   hostCookieOf: (title: string) => string | undefined,
 ) {
   let made = 0;
+  if (!simulator) {
+    console.log('Sample bookings skipped: they need the payment simulator (PAYMENT_PROVIDER=fake).');
+    return made;
+  }
   for (const b of SAMPLE_BOOKINGS) {
-    const existing = await pool.query<{ id: string }>(
-      `SELECT id FROM booking.bookings WHERE idempotency_key = $1`,
-      [b.key],
-    );
     const cookie = cookies.get(b.who);
     const assetId = await existingAssetId(b.listing, hostCookieOf(b.listing) ?? '');
     if (!cookie || !assetId) continue;
+    const existing = await pool.query<{ id: string; status: string }>(
+      `SELECT id, status FROM booking.bookings WHERE idempotency_key = $1`,
+      [b.key],
+    );
     let bookingId = existing.rows[0]?.id;
+    if (bookingId && ['PENDING_PAYMENT', 'EXPIRED'].includes(existing.rows[0]?.status ?? '')) {
+      // Left unpaid by an earlier run (the checkout step failed on staging before): release it and book again.
+      await request('POST', `/api/v1/bookings/${bookingId}/cancel`, {}, cookie);
+      await pool.query(`UPDATE booking.bookings SET idempotency_key = $2 WHERE id = $1`, [
+        bookingId,
+        `${b.key}-unpaid-${bookingId}`.slice(0, 120),
+      ]);
+      bookingId = undefined;
+    }
     if (!bookingId) {
       const vehicles = (await send('GET', '/api/v1/me/vehicles', undefined, cookie)).json() as {
         id: string;
@@ -290,11 +311,14 @@ async function sampleBookings(
       const payRes = await app.inject({
         method: 'POST',
         url: `/api/v1/bookings/${bookingId}/payments`,
-        headers: { ...CSRF, cookie, 'idempotency-key': `${b.key}-pay` },
+        headers: { ...CSRF, cookie, 'idempotency-key': `pay-${bookingId}` },
         remoteAddress: '10.9.1.1',
       });
       if (payRes.statusCode >= 300) throw new Error(`payment ${b.key} → ${payRes.statusCode} ${payRes.body}`);
-      await send('POST', `/api/v1/dev/fake-checkout/${payRes.json().id}`, { outcome: 'captured' }, cookie);
+      // What the provider's checkout and webhook would do, through the same signature-checked webhook path.
+      const orderId = String((payRes.json() as { checkout?: { orderId?: string } }).checkout?.orderId ?? '');
+      const hook = simulator.simulate(orderId, 'captured');
+      await modules.payments.handleWebhook(hook.rawBody, hook.headers, `seed-${b.key}`);
       if (b.cancel) await send('POST', `/api/v1/bookings/${bookingId}/cancel`, {}, cookie);
       if (b.finishedDaysAgo) {
         await pool.query(

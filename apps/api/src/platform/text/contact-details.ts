@@ -13,7 +13,14 @@ const PATTERNS: { kind: string; pattern: RegExp }[] = [
     kind: 'url',
     pattern: /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|in|net|org|io|co|me|app|link)\b/i,
   },
-  { kind: 'messaging', pattern: /\b(?:whats\s*app|wa\.me|telegram|t\.me|signal)\b/i },
+  { kind: 'messaging', pattern: /\b(?:whats\s*app|wa\.me|telegram|t\.me)\b/i },
+  // "Signal" the app, not the traffic signal Indian directions lean on ("near Sony World signal"): only when the text
+  // asks to be contacted there or names an account on it.
+  {
+    kind: 'messaging',
+    pattern:
+      /\b(?:on|via|over|through|msg|message|text|ping|dm|contact|reach|call|add)\s+(?:me\s+|us\s+)?(?:on\s+|via\s+)?signal\b(?!\s*(?:junction|circle|light|lights|crossing|road|jn))|\bsignal\s*(?:app|me|us|id|number|no\b|handle|chat|account|@)|\bsignal\s*[:@-]\s*\S/i,
+  },
 ];
 
 export function findContactDetails(text: string): string | null {

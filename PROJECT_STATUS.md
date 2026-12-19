@@ -45,8 +45,12 @@ PHASE STATUS: COMPLETE
 - Follow-up: on the free plan `/var/data` (the paid disk) can't be written, so the seed and every host photo upload
   failed. Staging now falls back to a temporary folder (photos lost on restart; the seed restores its own), and the
   seed archives and redoes a listing a failed run left half-built.
+- Listing pages also fetched the API on the private route (500); fixed with one shared `apps/web/lib/api-origin.ts`.
+- Live on staging at f09215d (PRs #5, #6, #7 merged after CI, owner asked): search, photos, listing pages, sign-in,
+  host pages all 200; 15 sample listings within 10 km of Koramangala; screenshots checked at 390 px.
 - Found: `discovery.test.ts` "limits searches per IP" failed once and then passed 4 times (likely a minute-window edge).
-- Found: the contact-details filter blocks the word "signal" (as in "traffic signal") in listing text. Not changed yet.
+- Contact-details filter no longer blocks "signal" as in "traffic signal" (2026-12-19): Signal the app is blocked only
+  when the text asks to be contacted there or names an account on it ("message me on Signal", "Signal: name").
 
 ### 2026-12-18 (evening): custom date and time pickers (D-177)
 - All 15 browser-default date/time fields replaced by shared pickers (calendar dialog, 15-minute time list, typing

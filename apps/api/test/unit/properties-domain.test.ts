@@ -86,6 +86,11 @@ describe('contact details in public text', () => {
     'example.in for details',
     'WhatsApp me',
     'https://wa.me/123',
+    'Message me on Signal',
+    'ping us via signal for the gate code',
+    'Signal app works best',
+    'my Signal id is parkguy',
+    'Signal: parkguy',
   ])('blocks: %s', (text) => expect(findContactDetails(text)).not.toBeNull());
 
   it.each([
@@ -93,6 +98,11 @@ describe('contact details in public text', () => {
     'Height limit 2.1 m, fits SUVs',
     'Gate opens 7:00-22:00',
     'Near Forum Mall, 4th Block',
+    'Gated driveway near Sony World signal',
+    'Turn left at the traffic signal, second house',
+    'Two minutes from Silk Board signal on the service road',
+    'Right after the signal, opposite the bakery',
+    'Signal junction, 80 Feet Road',
   ])('allows: %s', (text) => expect(findContactDetails(text)).toBeNull());
 });
 

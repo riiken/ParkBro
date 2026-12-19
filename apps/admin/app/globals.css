@@ -1,36 +1,44 @@
 /*
- * ParkBro admin design system. Dense but calm: a dark sidebar, white work surfaces, tables that scroll on phones.
- * No inline styles (strict CSP).
+ * ParkBro admin design system, in the web app's look (D-176): warm paper work surfaces, deep-ink sidebar and buttons,
+ * marigold used sparingly (current page, focus, numerals), Fraunces headings over Inter. Dense but calm; tables
+ * scroll on phones. No gradients, glows or blur. No inline styles (strict CSP).
  */
 :root {
-  --bg: #f4f6fb;
-  --bg-elevated: #ffffff;
-  --surface: #eef1f8;
-  --fg: #0f1222;
-  --fg-soft: #2b3048;
-  --muted: #5d6481;
-  --border: #dde2ee;
-  --border-strong: #c6cde0;
-  --accent: #4f46e5;
-  --accent-strong: #4338ca;
-  --accent-soft: #eceafe;
-  --danger: #c0262d;
-  --danger-soft: #fde8e8;
-  --success: #047857;
-  --success-soft: #dcf5ea;
-  --warn: #b45309;
-  --warn-soft: #fef3c7;
-  --ring: rgb(79 70 229 / 0.35);
-  --side-bg: #11142a;
-  --side-fg: #c9cde4;
-  --side-muted: #7e84a8;
-  --side-active: #262a52;
-  --shadow-sm: 0 1px 2px rgb(15 18 34 / 0.06);
-  --shadow: 0 6px 20px -8px rgb(15 18 34 / 0.14);
+  --bg: #f6f3ec;
+  --bg-elevated: #fffdf9;
+  --surface: #eee9df;
+  --fg: #1b1a17;
+  --fg-soft: #36332d;
+  --muted: #625c52;
+  --border: #e2dbcd;
+  --border-strong: #cfc6b4;
+  --accent: #1b1a17;
+  --accent-strong: #000000;
+  --accent-soft: #efe6d3;
+  --accent-fg: #fffdf9;
+  --link: #8a4b08;
+  --marigold: #e9a23b;
+  --danger: #b3261e;
+  --danger-soft: #f9e3df;
+  --success: #2e6b50;
+  --success-soft: #e1eee6;
+  --warn: #8a4b08;
+  --warn-soft: #fbebc8;
+  --ring: rgb(138 75 8 / 0.75);
+  --side-bg: #1b1a17;
+  --side-fg: #e4ddd0;
+  --side-muted: #a59e90;
+  --side-hover: #2a2823;
+  --side-active: #34302a;
+  --side-line: #34302a;
+  --shadow-sm: 0 1px 2px rgb(40 30 10 / 0.06);
+  --shadow: 0 4px 14px -6px rgb(40 30 10 / 0.14), 0 1px 3px rgb(40 30 10 / 0.05);
   --radius: 12px;
   --radius-sm: 8px;
   --font:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
+    var(--font-sans, 'Inter'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
+    Arial, sans-serif;
+  --font-heading: var(--font-display, Georgia), 'Iowan Old Style', Georgia, serif;
   color-scheme: light;
 }
 *,
@@ -52,19 +60,39 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 a {
-  color: var(--accent);
+  color: var(--link);
   text-underline-offset: 3px;
 }
 a:hover {
-  color: var(--accent-strong);
+  color: var(--fg);
+}
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 650;
+}
+.skip-link:focus {
+  top: 0.75rem;
+  color: var(--accent-fg);
 }
 :focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+h1,
+h2 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
 h1 {
-  font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+  letter-spacing: -0.015em;
   line-height: 1.2;
   margin: 0 0 1rem;
 }
@@ -111,29 +139,45 @@ td.error {
   gap: 0.6rem;
   height: 56px;
   padding: 0 1.25rem;
-  background: var(--side-bg);
-  color: #fff;
+  background: var(--bg);
+  color: var(--fg);
   font-weight: 750;
   letter-spacing: -0.01em;
-  border-bottom: 1px solid #1f2342;
+  border-bottom: 1px solid var(--border);
 }
 .admin-header .logo {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
-  font-weight: 800;
+  flex: none;
+}
+.logo-tile {
+  fill: var(--fg);
+}
+.logo-p {
+  stroke: var(--marigold);
+}
+.admin-header .brand {
+  font-size: 1.05rem;
+}
+.admin-header .brand-sub {
+  color: var(--muted);
+  font-weight: 550;
 }
 .admin-header .env {
   margin-left: auto;
-  padding: 0.15rem 0.6rem;
+  padding: 0.15rem 0.65rem;
   border-radius: 999px;
-  background: #262a52;
-  color: var(--side-fg);
+  background: var(--warn-soft);
+  color: var(--warn);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 650;
+}
+.admin-header .brand {
+  white-space: nowrap;
+}
+/* Narrow phones: the brand and logo say enough; the label would wrap the header onto two lines. */
+@media (max-width: 26rem) {
+  .admin-header .env {
+    display: none;
+  }
 }
 .shell {
   display: grid;
@@ -177,18 +221,21 @@ td.error {
   transition: background 0.12s;
 }
 .side a:hover {
-  background: #1b1f3d;
+  background: var(--side-hover);
   color: #fff;
+}
+.side a:focus-visible {
+  outline-color: var(--marigold);
 }
 .side a[aria-current='page'] {
   background: var(--side-active);
   color: #fff;
-  box-shadow: inset 3px 0 0 #818cf8;
+  box-shadow: inset 3px 0 0 var(--marigold);
 }
 .me {
   margin-top: auto;
   padding: 0.9rem 0.7rem 0.25rem;
-  border-top: 1px solid #23284a;
+  border-top: 1px solid var(--side-line);
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
@@ -203,7 +250,7 @@ td.error {
 }
 .me button.link {
   align-self: flex-start;
-  color: #a5b4fc;
+  color: var(--marigold);
   padding: 0.35rem 0;
 }
 .content {
@@ -241,7 +288,7 @@ td.error {
     min-height: 36px;
   }
   .side a[aria-current='page'] {
-    box-shadow: none;
+    box-shadow: inset 0 -3px 0 var(--marigold);
   }
   .me {
     flex-direction: row;
@@ -250,7 +297,7 @@ td.error {
     margin: 0 0 0 0.5rem;
     padding: 0 0 0 0.75rem;
     border-top: none;
-    border-left: 1px solid #23284a;
+    border-left: 1px solid var(--side-line);
   }
   .content {
     padding: 1.25rem 1rem 2.5rem;
@@ -264,7 +311,7 @@ td.error {
   padding: 1.75rem 1.5rem;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 16px;
   box-shadow: var(--shadow);
 }
 @media (max-width: 30rem) {
@@ -306,15 +353,15 @@ input:not([type='checkbox']):not([type='radio']) {
 }
 select,
 textarea {
-  min-height: 40px;
+  min-height: 42px;
   padding: 0.4rem 0.6rem;
 }
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--ring);
+  border-color: var(--link);
+  box-shadow: 0 0 0 3px rgb(233 162 59 / 0.35);
 }
 button {
   display: inline-flex;
@@ -325,18 +372,18 @@ button {
   padding: 0.45rem 1.05rem;
   font: inherit;
   font-weight: 650;
-  color: #fff;
+  color: var(--accent-fg);
   background: var(--accent);
-  border: 1px solid var(--accent-strong);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 4px 12px -6px rgb(79 70 229 / 0.6);
+  box-shadow: none;
   transition:
-    filter 0.12s,
+    background 0.15s,
     transform 0.12s;
 }
 button:hover:not(:disabled) {
-  filter: brightness(1.07);
+  background: color-mix(in srgb, var(--accent) 86%, var(--marigold));
 }
 button:active:not(:disabled) {
   transform: translateY(1px);
@@ -352,18 +399,20 @@ button.secondary {
   box-shadow: var(--shadow-sm);
 }
 button.secondary:hover:not(:disabled) {
-  filter: none;
   background: var(--surface);
 }
 button.danger {
+  color: #fff;
   background: var(--danger);
-  border-color: #9f1d23;
-  box-shadow: none;
+  border-color: var(--danger);
+}
+button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 85%, #000);
 }
 button.link {
   min-height: auto;
   padding: 0.25rem;
-  color: var(--accent);
+  color: var(--link);
   background: none;
   border: none;
   box-shadow: none;
@@ -371,7 +420,8 @@ button.link {
 }
 button.link:hover:not(:disabled) {
   text-decoration: underline;
-  filter: none;
+  background: none;
+  color: var(--fg);
 }
 .filters {
   display: flex;
@@ -463,7 +513,7 @@ tbody tr:last-child th {
   border-bottom: none;
 }
 tbody tr:hover td {
-  background: #fafbff;
+  background: #fbf7ef;
 }
 /* Wide tables scroll sideways on small screens instead of squeezing. */
 @media (max-width: 64rem) {
@@ -505,7 +555,10 @@ a.card:hover {
 }
 .card strong {
   display: block;
-  font-size: 1.75rem;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.85rem;
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--fg);
@@ -526,6 +579,7 @@ a.card:hover {
   margin-top: 0;
 }
 .json {
+  margin: 0;
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 0.78rem;
   background: var(--surface);
@@ -581,8 +635,8 @@ a.card:hover {
   margin-top: 0.6rem;
 }
 .trend .bar {
-  fill: var(--accent);
-  opacity: 0.85;
+  fill: var(--marigold);
+  opacity: 0.9;
 }
 .trend .bar:hover {
   opacity: 1;

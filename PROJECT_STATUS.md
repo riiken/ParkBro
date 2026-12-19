@@ -36,6 +36,11 @@ PHASE STATUS: COMPLETE
 
 ## CURRENT WORK
 
+### 2026-12-19: admin console restyled (D-179)
+- Same look as the web app: paper, ink sidebar, marigold current-page marker, Fraunces headings. Checked at 320, 390
+  and 1280 px (dashboard, listings, analytics, audit log, sign-in): no sideways scroll. All 48 e2e tests pass.
+- "Signal" filter fix (PR #8) merged and live on staging at 0314db2.
+
 ### 2026-12-18 (night): staging API errors fixed, sample data (D-178)
 - Cause: the staging API is on Render's free plan, which can't receive private-network traffic, so every `/api` call
   through the web and admin apps returned 500. Interim fix: they proxy to the API's public URL. **Owner action:**

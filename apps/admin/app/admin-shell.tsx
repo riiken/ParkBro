@@ -60,6 +60,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       .then(setMe)
       .catch(() => router.replace('/sign-in'));
   }, [path, router]);
+  // Phones show the menu as a sideways strip: bring the current page into view.
+  useEffect(() => {
+    document
+      .querySelector('.side a[aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [path]);
   if (path === '/sign-in') return <>{children}</>; // the sign-in page is its own card
   return (
     <div className="shell">
@@ -98,7 +104,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
       </nav>
-      <main className="content">{children}</main>
+      <main id="main" className="content">
+        {children}
+      </main>
     </div>
   );
 }

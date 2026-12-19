@@ -62,7 +62,7 @@ export default function AdminSignInPage() {
   }[step.kind];
 
   return (
-    <main className="page">
+    <main id="main" className="page">
       <form key={step.kind} onSubmit={(e) => submit(e, config.action)} noValidate>
         <h1>{config.title}</h1>
         <div className="field">

@@ -39,7 +39,7 @@ PHASE STATUS: COMPLETE
 ### 2026-12-19: custom dropdowns and confirmation dialogs (D-180)
 - 26 native dropdowns → one `Select`; inline confirmations → one `useConfirm()` dialog (6 actions; archive, photo
   removal and gate revoke now confirm first). New `e2e/tests/components.spec.ts`; e2e uses `chooseOption()`.
-- Checked at 390 and 1280 px; 54/54 e2e pass. Admin console still uses native selects.
+- Checked at 390 and 1280 px; 54/54 e2e pass. Merged (PR #10) and live on staging at 8a48502. Admin console still uses native selects.
 
 ### 2026-12-19: admin console restyled (D-179)
 - Same look as the web app: paper, ink sidebar, marigold current-page marker, Fraunces headings. Checked at 320, 390

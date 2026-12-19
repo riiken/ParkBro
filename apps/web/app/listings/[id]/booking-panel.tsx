@@ -10,6 +10,7 @@ import { addDays, addMonthsClamped, formatRupees, localToIso, todayLocal } from 
 import { CONNECTOR_LABEL, MODE_LABEL, VEHICLE_LABEL } from '../../../lib/format';
 import { DateInput, TimeInput } from '../../../components/date-time-input';
 import { Select } from '../../../components/select';
+import { CarIcon } from '../../../components/icons';
 
 interface Quote {
   quoteId: string;
@@ -91,9 +92,14 @@ export function BookingPanel({
   if (modes.length === 0) return <p className="small muted">Booking for this listing opens soon.</p>;
   if (!signedIn) {
     return (
-      <Link className="button" href={`/sign-in?next=${encodeURIComponent(`/listings/${assetId}`)}`}>
-        Sign in to book
-      </Link>
+      <div className="book-signin">
+        <Link className="button large" href={`/sign-in?next=${encodeURIComponent(`/listings/${assetId}`)}`}>
+          Sign in to book
+        </Link>
+        <p className="small muted">
+          Sign in with your mobile number to check the price for your time and vehicle.
+        </p>
+      </div>
     );
   }
 
@@ -161,7 +167,16 @@ export function BookingPanel({
     }
   }
 
-  if (vehicles === null && !error) return <p aria-busy="true">Loading…</p>;
+  if (vehicles === null && !error) {
+    return (
+      <div className="book-skeleton" aria-busy="true">
+        <span className="visually-hidden">Loading booking options…</span>
+        <span className="skeleton" />
+        <span className="skeleton" />
+        <span className="skeleton short" />
+      </div>
+    );
+  }
 
   if (addingVehicle) {
     return (
@@ -296,16 +311,18 @@ export function BookingPanel({
           </p>
         ) : null}
         {vehicle ? (
-          <p className="small muted">
-            Booking for {vehicle.plate}
-            {vehicle.isEv
-              ? ` · EV (${vehicle.connectors.map((c) => CONNECTOR_LABEL[c] ?? c).join(', ')})`
-              : ''}{' '}
-            ·{' '}
+          <div className="book-vehicle">
+            <CarIcon size={18} />
+            <span>
+              Booking for <strong>{vehicle.plate}</strong>
+              {vehicle.isEv
+                ? ` · EV (${vehicle.connectors.map((c) => CONNECTOR_LABEL[c] ?? c).join(', ')})`
+                : ''}
+            </span>
             <button type="button" className="link" onClick={() => (reset(), setAddingVehicle(true))}>
               Add another vehicle
             </button>
-          </p>
+          </div>
         ) : null}
         {quote ? null : (
           <button type="submit" disabled={busy || Boolean(vehicle && misfit(vehicle))}>
@@ -324,7 +341,7 @@ export function BookingPanel({
                   <td>{formatRupees(l.amountPaise)}</td>
                 </tr>
               ))}
-              <tr>
+              <tr className="total">
                 <th scope="row">
                   <strong>Total{mode === 'MONTHLY' ? ' per month' : ''}</strong>
                 </th>

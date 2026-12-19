@@ -185,6 +185,25 @@ export const UmbrellaIcon = (p: IconProps) => (
     <path d="M12 12v6.5a2 2 0 0 1-4 0" />
   </Icon>
 );
+export const XIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+);
+export const ImagesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="15" height="13" rx="2" />
+    <path d="M21 8v11a2 2 0 0 1-2 2H7" />
+    <circle cx="8" cy="9.5" r="1.5" />
+    <path d="m3.5 16 4-3.5 3 2.5 3-3 4 4" />
+  </Icon>
+);
+export const SunIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+  </Icon>
+);
 
 /** The brand mark: a "P" in a rounded tile. */
 export function LogoMark({ size = 28 }: { size?: number }) {

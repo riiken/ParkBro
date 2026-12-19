@@ -36,6 +36,11 @@ PHASE STATUS: COMPLETE
 
 ## CURRENT WORK
 
+### 2026-12-19: listing page redesigned (D-182)
+- Photo mosaic with a full-screen viewer, at-a-glance cards, calm sections (space, charger, open hours, map, rules, reviews, host), a sticky booking card, and a price bar on phones.
+- Checked at 320, 390, 430, 820 and 1280 px, signed out and signed in (quote shown): no horizontal scroll.
+- Found while testing: a page view makes 3 server-side API calls that all count against the web server's single IP (120 a minute), and a rate-limited call shows a generic error page. Not fixed yet.
+
 ### 2026-12-19: product screens redesigned, sample bookings (D-181)
 - Search, customer bookings, inbox, host Today, host bookings and host listings rebuilt with rich cards, photos, date tiles, icons, skeleton loading and helpful empty states; search links are shareable.
 - API: booking views and host listing summaries include a cover photo (public-photo rule for customers).

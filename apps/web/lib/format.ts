@@ -26,6 +26,12 @@ export function formatPrice(pricePaise: number, unit: string): string {
   return `${rupees.format(pricePaise / 100)}${UNIT_LABEL[unit] ?? ''}`;
 }
 
+/** A price split for a headline: { amount: '₹120', per: 'per hour' }. */
+export function priceParts(pricePaise: number, unit: string): { amount: string; per: string } {
+  const per = UNIT_LABEL[unit];
+  return { amount: rupees.format(pricePaise / 100), per: per ? `per ${per.slice(1)}` : '' };
+}
+
 export function formatDistance(meters: number): string {
   return meters < 1000 ? `~${meters} m` : `~${(meters / 1000).toFixed(1)} km`;
 }
